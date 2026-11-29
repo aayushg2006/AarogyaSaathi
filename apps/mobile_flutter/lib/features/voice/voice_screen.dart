@@ -43,6 +43,13 @@ class VoiceScreen extends ConsumerStatefulWidget {
 
 class _VoiceScreenState extends ConsumerState<VoiceScreen> {
   static const _maxClip = Duration(seconds: 30); // Sarvam REST limit
+  static const _endOfTurnSilence = Duration(
+    seconds: 5,
+  ); // pause that ends a turn
+  static const _noSpeechTimeout = Duration(
+    seconds: 10,
+  ); // stop if nobody speaks
+  static const _speechDbfs = -42.0; // louder than this counts as speech
 
   final _recorder = AudioRecorder();
   final _player = AudioPlayer();
@@ -55,10 +62,26 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
   VoicePhase _phase = VoicePhase.idle;
   String? _errorKey;
   Timer? _clipTimer;
+  StreamSubscription<Amplitude>? _levels;
+  DateTime _listenStartedAt = DateTime.now();
+  DateTime? _lastVoiceAt;
+
+  /// Hands-free: the mic opens on arrival and again after each spoken reply.
+  /// Turned off when the patient starts typing.
+  bool _handsFree = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (AppConfig.hasSupabase) _startListening();
+    });
+  }
 
   @override
   void dispose() {
     _clipTimer?.cancel();
+    _levels?.cancel();
     _recorder.dispose();
     _player.dispose();
     _tts.stop();
@@ -87,10 +110,18 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
 
   // ---------- recording ----------
   Future<void> _toggleMic() async {
-    if (_phase == VoicePhase.listening) return _stopAndTranscribe();
+    if (_phase == VoicePhase.listening) {
+      return _finishTurn(send: true); // manual stop: send right away
+    }
     if (_phase == VoicePhase.transcribing || _phase == VoicePhase.thinking) {
       return;
     }
+    _handsFree = true;
+    await _startListening();
+  }
+
+  Future<void> _startListening() async {
+    if (!mounted || _phase == VoicePhase.listening) return;
     await _player.stop();
     await _tts.stop();
     if (!await _recorder.hasPermission()) return _fail('voice.err.mic');
@@ -103,16 +134,43 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
       ),
       path: await newRecordingPath(),
     );
-    _clipTimer = Timer(_maxClip, _stopAndTranscribe);
+    _listenStartedAt = DateTime.now();
+    _lastVoiceAt = null;
+    _clipTimer = Timer(_maxClip, () => _finishTurn(send: true));
+    _levels = _recorder
+        .onAmplitudeChanged(const Duration(milliseconds: 200))
+        .listen(_onLevel);
+    if (!mounted) return;
     setState(() {
       _phase = VoicePhase.listening;
       _errorKey = null;
     });
   }
 
-  Future<void> _stopAndTranscribe() async {
-    _clipTimer?.cancel();
+  /// Ends the turn after a 5 s pause in speech, or gives up if nobody speaks.
+  void _onLevel(Amplitude a) {
     if (_phase != VoicePhase.listening) return;
+    final now = DateTime.now();
+    if (a.current > _speechDbfs) _lastVoiceAt = now;
+    final lastVoice = _lastVoiceAt;
+    if (lastVoice != null && now.difference(lastVoice) >= _endOfTurnSilence) {
+      _finishTurn(send: true);
+    } else if (lastVoice == null &&
+        now.difference(_listenStartedAt) >= _noSpeechTimeout) {
+      _finishTurn(send: false);
+    }
+  }
+
+  Future<void> _finishTurn({required bool send}) async {
+    if (_phase != VoicePhase.listening) return;
+    _clipTimer?.cancel();
+    await _levels?.cancel();
+    _levels = null;
+    if (!send) {
+      await _recorder.cancel();
+      if (mounted) setState(() => _phase = VoicePhase.idle);
+      return;
+    }
     setState(() => _phase = VoicePhase.transcribing);
     try {
       final path = await _recorder.stop();
@@ -126,24 +184,22 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
       if (!mounted) return;
       if (t.text.trim().isEmpty) return _fail('voice.err.heard');
       _text.text = t.text.trim();
-      setState(() => _phase = VoicePhase.review);
-      // A bare "haan"/"nahi" answers the open proposal straight away.
-      if (_hasOpenProposal && _isShortAnswer(t.text)) await _send();
+      // Reply in the language that was actually spoken, not the profile default.
+      await _send(language: t.language);
     } catch (e) {
       _fail(_errorKeyFor(e));
     }
   }
 
-  bool get _hasOpenProposal =>
-      _exchanges.isNotEmpty &&
-      (_exchanges.last.reply?.actions.isNotEmpty ?? false) &&
-      _exchanges.last.actionState == ActionState.open;
-
-  bool _isShortAnswer(String text) =>
-      text.trim().split(RegExp(r'\s+')).length <= 3;
+  void _stopHandsFree() {
+    _handsFree = false;
+    if (_phase == VoicePhase.listening) _finishTurn(send: false);
+  }
 
   // ---------- conversation ----------
-  Future<void> _send() async {
+  /// [language] is the spoken language from the transcript; typed messages
+  /// leave it null and the server picks it from the text.
+  Future<void> _send({String? language}) async {
     final message = _text.text.trim();
     if (message.isEmpty || _phase == VoicePhase.thinking) return;
     final ex = _Exchange(message);
@@ -158,7 +214,7 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
       final reply = await _api.chat(
         message,
         conversationId: _conversationId,
-        language: _lang.code,
+        language: language,
       );
       if (!mounted) return;
       setState(() {
@@ -167,9 +223,13 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
         _phase = VoicePhase.idle;
       });
       _scrollToEnd();
-      unawaited(_speak(reply.text, reply.language));
+      await _speak(reply.text, reply.language);
+      // Keep the conversation going hands-free, except after an emergency notice.
+      if (mounted && _handsFree && reply.kind != 'emergency') {
+        await _startListening();
+      }
     } catch (e) {
-      setState(() => _exchanges.remove(ex));
+      if (mounted) setState(() => _exchanges.remove(ex));
       _text.text = message;
       _fail(_errorKeyFor(e));
     }
@@ -188,6 +248,7 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
   }
 
   Future<void> _answerByTap(_Exchange ex, bool yes) async {
+    if (_phase == VoicePhase.listening) await _finishTurn(send: false);
     try {
       for (final a in ex.reply!.actions) {
         yes ? await _api.confirm(a.id) : await _api.reject(a.id);
@@ -203,16 +264,18 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
   }
 
   // ---------- speech out ----------
+  /// Completes when playback ends, so listening never hears our own voice.
   Future<void> _speak(String text, String language) async {
     try {
       final wav = await _api.speak(text, language);
       await _player.setAudioSource(
         AudioSource.uri(Uri.dataFromBytes(wav, mimeType: 'audio/wav')),
       );
-      await _player.play();
+      await _player.play(); // returns when playback completes or is stopped
     } catch (_) {
       // On-device voice as a fallback; the text is always on screen anyway.
       try {
+        await _tts.awaitSpeakCompletion(true);
         await _tts.setLanguage(switch (language) {
           'mr' => 'mr-IN',
           'en' => 'en-IN',
@@ -297,7 +360,8 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
               phase: _phase,
               controller: _text,
               errorKey: _errorKey,
-              onSend: busy || listening ? null : _send,
+              onSend: busy || listening ? null : () => _send(),
+              onTyping: _stopHandsFree,
             ),
             Padding(
               padding: const EdgeInsets.only(
@@ -358,6 +422,7 @@ class _Composer extends StatelessWidget {
     required this.controller,
     required this.errorKey,
     required this.onSend,
+    required this.onTyping,
   });
 
   final AppLang lang;
@@ -365,6 +430,7 @@ class _Composer extends StatelessWidget {
   final TextEditingController controller;
   final String? errorKey;
   final VoidCallback? onSend;
+  final VoidCallback onTyping;
 
   @override
   Widget build(BuildContext context) {
@@ -426,6 +492,7 @@ class _Composer extends StatelessWidget {
                   style: t.bodyLarge,
                   textInputAction: TextInputAction.send,
                   onSubmitted: (_) => onSend?.call(),
+                  onTap: onTyping,
                   decoration: InputDecoration(
                     hintText: tr(
                       lang,

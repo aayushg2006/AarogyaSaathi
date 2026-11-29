@@ -2,6 +2,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from ..services.language import detect_language
 from .voice import SUPPORTED_LANGUAGES
 
 ReplyKind = Literal["answer", "emergency", "treatment_redirect", "confirmed", "rejected"]
@@ -14,8 +15,11 @@ class ChatRequest(BaseModel):
     lat: float | None = Field(None, ge=-90, le=90)
     lng: float | None = Field(None, ge=-180, le=180)
 
-    def lang(self, fallback: str) -> str:
-        return self.language if self.language in SUPPORTED_LANGUAGES else fallback
+    def lang(self, profile_language: str) -> str:
+        """Spoken language from the transcript if sent, else detected from the text."""
+        if self.language in SUPPORTED_LANGUAGES:
+            return self.language
+        return detect_language(self.message, profile_language)
 
 
 class ProposedAction(BaseModel):

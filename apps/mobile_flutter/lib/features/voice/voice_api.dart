@@ -86,14 +86,14 @@ class VoiceApi {
   Future<ChatReply> chat(
     String message, {
     required String conversationId,
-    required String language,
+    String? language, // spoken language; null = server decides from the text
   }) async {
     final r = await _dio.post<Map<String, dynamic>>(
       '/api/v1/chat',
       data: {
         'message': message,
         'conversation_id': conversationId,
-        'language': language,
+        'language': ?language,
       },
     );
     return ChatReply.fromJson(r.data!);

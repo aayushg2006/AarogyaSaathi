@@ -22,7 +22,8 @@ from ..schemas.chat import ChatRequest, ChatResponse, ProposedAction
 from ..schemas.voice import ChatTurn
 from ..services.actions import ActionError, execute_action, load_open_action, reject_action
 from ..services.chat_tools import ChatToolbox
-from ..services.llm import ChatLLM, GeminiChat, build_system_prompt
+from ..services.language import matches_language
+from ..services.llm import ChatLLM, GeminiChat, build_system_prompt, language_instruction
 from ..services.supabase_rest import SupabaseREST
 
 router = APIRouter(prefix="/api/v1", tags=["chat"])
@@ -149,10 +150,18 @@ async def chat(
     first_name = (profile.get("display_name") or "").split(" ")[0] or None
     toolbox = ChatToolbox(db, user.id, req.conversation_id, req.lat, req.lng)
     try:
-        reply = await llm.reply(build_system_prompt(language, first_name), history, req.message, toolbox)
+        # The language note goes only to the model; history keeps the patient's own words.
+        to_model = f"{req.message}\n\n[{language_instruction(language)}]"
+        reply = await llm.reply(build_system_prompt(language, first_name), history, to_model, toolbox)
     except Exception as exc:  # provider errors must not leak details or content
         log.warning("llm failed: %s", type(exc).__name__)
         reply = ""
+    if reply and not matches_language(reply, language):
+        # The fast model sometimes answers in the profile language; fix it once.
+        try:
+            reply = await llm.rewrite_in(reply, language) or reply
+        except Exception as exc:
+            log.warning("language rewrite failed: %s", type(exc).__name__)
     if not reply:
         reply = FALLBACK_MESSAGE[language]
     await _save_turns(db, req, language, reply)

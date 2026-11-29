@@ -36,6 +36,10 @@ SAFETY_RULES = """\
 - Facility answers come only from the `facilities` table via the tool. An empty result is said plainly; never invent a facility, timing, price or slot."""
 
 
+def language_instruction(language: str) -> str:
+    return f"Reply only in {LANGUAGE_NAMES.get(language, LANGUAGE_NAMES['hi'])}."
+
+
 def build_system_prompt(language: str, first_name: str | None, now: datetime | None = None) -> str:
     now = now or datetime.now(ZoneInfo("Asia/Kolkata"))
     who = f"The patient's name is {first_name}; address them respectfully (aap, 'ji')." if first_name else ""
@@ -44,8 +48,8 @@ You help patients understand and follow through on instructions their doctor alr
 pending tests, follow-ups, reminders, finding listed facilities, and "what should I do next?".
 You are not a doctor and not an emergency service. Never call yourself an AI assistant.
 
-Reply in {LANGUAGE_NAMES.get(language, LANGUAGE_NAMES["hi"])}. If the patient clearly switches language,
-follow them. Replies are spoken aloud: 1-3 short sentences, no lists, no markdown, no emojis, plain respectful tone
+The patient's latest message is in {LANGUAGE_NAMES.get(language, LANGUAGE_NAMES["hi"])}.
+Reply in exactly that language and script, even if earlier turns used another language. Replies are spoken aloud: 1-3 short sentences, no lists, no markdown, no emojis, plain respectful tone
 like a helpful chemist. {who}
 Today is {now:%A %d %B %Y}, time {now:%H:%M} IST. Resolve "kal", "parso", "next Monday" to real dates.
 
@@ -69,6 +73,8 @@ If the patient describes serious symptoms, tell them to call 112 or go to the ne
 
 class ChatLLM(Protocol):
     async def reply(self, system: str, history: list[ChatTurn], message: str, toolbox: ChatToolbox) -> str: ...
+
+    async def rewrite_in(self, text: str, language: str) -> str: ...
 
 
 class GeminiChat:
@@ -131,3 +137,21 @@ class GeminiChat:
                 parts.append(part)
             contents.append(types.Content(role="user", parts=parts))
         return ""
+
+    async def rewrite_in(self, text: str, language: str) -> str:
+        """Re-say a finished reply in the patient's language (no tools, no new facts)."""
+        resp = await self._client.aio.models.generate_content(
+            model=self._model,
+            contents=text,
+            config=types.GenerateContentConfig(
+                system_instruction=(
+                    f"Rewrite the user's text in {LANGUAGE_NAMES.get(language, LANGUAGE_NAMES['hi'])}. "
+                    "Keep the meaning exactly; do not add or remove facts, dates, names or numbers. "
+                    "Keep medical test and medicine names in English. Output only the rewritten text."
+                ),
+                thinking_config=types.ThinkingConfig(thinking_level=self._thinking_level()),
+                temperature=0.0,
+                max_output_tokens=512,
+            ),
+        )
+        return (resp.text or "").strip()

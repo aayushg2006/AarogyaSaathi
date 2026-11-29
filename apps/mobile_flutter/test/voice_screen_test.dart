@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('voice screen lays out the composer with a send button', (tester) async {
+  testWidgets('voice screen lays out the composer with a send button', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(theme: buildTheme(), home: const VoiceScreen()),

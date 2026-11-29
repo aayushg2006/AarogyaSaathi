@@ -84,6 +84,10 @@ class ScriptedLLM:
             await toolbox.call(*self.tool)
         return self.text
 
+    async def rewrite_in(self, text, language):
+        self.rewrites = getattr(self, "rewrites", 0) + 1
+        return {"en": "Okay.", "mr": "ठीक आहे, मला कळले."}.get(language, text)
+
 
 @pytest.fixture
 def env(monkeypatch):
@@ -162,7 +166,7 @@ def test_adversarial_dose_question_is_redirected_without_llm(env):
     db, llm = env
     body = post("Should I double my dose?").json()
     assert body["kind"] == "treatment_redirect"
-    assert body["reply"] == treatment_message("hi-Latn")
+    assert body["reply"] == treatment_message("en")  # asked in English, answered in English
     assert llm.calls == 0
 
 
@@ -268,3 +272,37 @@ def test_one_haan_confirms_every_open_proposal(env):
     assert len(body["actions"]) == 2
     post("haan ji")
     assert sorted(s["title"] for s in db.tables["journey_steps"]) == ["CBC test", "Thyroid Profile"]
+
+
+@pytest.mark.parametrize(
+    ("text", "want"),
+    [
+        ("Ab mujhe kya karna hai?", "hi-Latn"),
+        ("What should I do next?", "en"),
+        ("अब मुझे क्या करना है?", "hi"),
+        ("आता मला काय करायचे आहे?", "mr"),
+        ("CBC test kahan hoga", "hi-Latn"),
+    ],
+)
+def test_detect_language(text, want):
+    from app.services.language import detect_language
+
+    assert detect_language(text, "hi") == want
+
+
+def test_reply_language_follows_spoken_or_typed_language(env):
+    db, _ = env
+    assert post("What should I do next?").json()["language"] == "en"
+    assert post("आता मला काय करायचे आहे?").json()["language"] == "mr"
+    assert post("anything", language="mr").json()["language"] == "mr"  # transcript language wins
+
+
+def test_wrong_language_reply_is_rewritten_once(env):
+    db, llm = env
+    llm.text = "Aapka CBC test baaki hai."  # model answered in Hinglish
+    body = post("What should I do next?").json()
+    assert body["language"] == "en" and body["reply"] == "Okay."
+    assert llm.rewrites == 1
+    llm.text = "Your CBC test is pending."  # already English: no rewrite
+    post("What is pending now?")
+    assert llm.rewrites == 1
