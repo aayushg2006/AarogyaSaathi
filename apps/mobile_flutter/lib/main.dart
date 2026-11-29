@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -8,6 +9,9 @@ import 'app/router.dart';
 import 'app/theme/colors.dart';
 import 'app/theme/theme.dart';
 import 'core/config.dart';
+import 'core/session.dart';
+import 'core/session_provider.dart';
+import 'core/strings.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,11 +30,21 @@ Future<void> main() async {
       systemNavigationBarIconBrightness: Brightness.dark,
     ),
   );
-  runApp(const ProviderScope(child: AarogyaSaathiApp()));
+  final savedLang = await loadSavedLang();
+  if (savedLang != null) LangNotifier.initial = savedLang;
+  final gate = SessionGate(languageChosen: savedLang != null);
+  runApp(
+    ProviderScope(
+      overrides: [sessionGateProvider.overrideWithValue(gate)],
+      child: AarogyaSaathiApp(router: buildRouter(gate)),
+    ),
+  );
 }
 
 class AarogyaSaathiApp extends StatelessWidget {
-  const AarogyaSaathiApp({super.key});
+  const AarogyaSaathiApp({super.key, required this.router});
+
+  final GoRouter router;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +52,7 @@ class AarogyaSaathiApp extends StatelessWidget {
       title: 'Aarogya-Saathi',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      routerConfig: appRouter,
+      routerConfig: router,
       // Older users often raise system font size; honour it but keep layouts intact.
       builder: (context, child) {
         final mq = MediaQuery.of(context);

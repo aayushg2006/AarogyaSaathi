@@ -21,10 +21,10 @@ Each task: one branch, one PR, checks green (see CLAUDE.md), then tick it here w
 
 ## Mobile (Flutter)
 - [x] **T-M0 P0** Android + web platforms generated, versions pinned (Flutter 3.50.1), `material_ui` imports, analyze clean, tests green, web build compiles.
-- [ ] **T-M1 P0** Android setup: minSdk per plugins, permissions (RECORD_AUDIO, CAMERA, POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM, ACCESS_FINE_LOCATION, INTERNET), app name "Aarogya-Saathi", adaptive icon (simple neel/haldi mark, no stock clip-art).
+- [x] **T-M1 P0** (permissions, desugaring, minSdk 24, label done; APK built by `.github/workflows/android-apk.yml`; custom icon still to do) Android setup: minSdk per plugins, permissions (RECORD_AUDIO, CAMERA, POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM, ACCESS_FINE_LOCATION, INTERNET), app name "Aarogya-Saathi", adaptive icon (simple neel/haldi mark, no stock clip-art).
 - [ ] **T-M2 P1** Bundle Mukta + Tiro Devanagari Hindi under `assets/fonts`, disable runtime font fetching.
 - [ ] **T-M3 P1** Move `core/strings.dart` to `.arb` + gen-l10n (en, hi, mr; Hinglish as a custom table).
-- [ ] **T-M4 P0** Onboarding: language picker (big tiles in native script) → phone OTP (supabase_flutter) → name (voice or text). Router redirect when signed out. Accept: test number signs in on device.
+- [ ] **T-M4 P0** (screens, router gate, profile migration and `send-sms` hook written; waiting on migration apply + hook enable + device test) Onboarding: language picker (big tiles in native script) → phone OTP (supabase_flutter) → name (voice or text). Router redirect when signed out. Accept: test number signs in on device.
 - [ ] **T-M5 P0** Prescription flow: camera/gallery → crop/preview → compress (~1600 px, <1 MB) → upload to `prescription-images/{uid}/{id}.jpg` → `POST /prescriptions/{id}/analyze` → review screen: image on top, fields below, each with status chip; confirm / edit / mark unclear. Accept: blurry sample shows "Unable to read".
 - [ ] **T-M6 P0** Journey from confirmed items; `GET /journeys/next` powers the Today "next step" card; mark done with confirmation.
 - [ ] **T-M7 P0** Find: geolocator (permission at point of use, manual area fallback), facility cards with type icon, approx. distance, services, last-verified date, DEMO badge, Call (`tel:`) + Directions (Google Maps URL).

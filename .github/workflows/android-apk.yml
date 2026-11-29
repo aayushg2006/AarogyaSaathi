@@ -1,0 +1,70 @@
+# Builds the Android APK on GitHub's servers (no local Android SDK needed).
+# Run it: GitHub -> Actions -> "Android APK" -> Run workflow, then download the
+# "aarogya-saathi-apk" artifact from the run page and install it on the phone.
+#
+# Public build values come from repository *variables* (Settings -> Secrets and
+# variables -> Actions -> Variables): SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, API_BASE_URL.
+# Without them the APK runs in demo mode.
+name: Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "API base URL the phone can reach (e.g. http://192.168.x.x:8000). Empty = repo variable."
+        required: false
+        default: ""
+  push:
+    branches: [main]
+    paths: ["apps/mobile_flutter/**", ".github/workflows/android-apk.yml"]
+  pull_request:
+    paths: ["apps/mobile_flutter/**", ".github/workflows/android-apk.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: apps/mobile_flutter
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+      - name: Build release APK
+        env:
+          API_BASE_URL: ${{ inputs.api_base_url || vars.API_BASE_URL }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: >
+          flutter build apk --release
+          --dart-define=API_BASE_URL="$API_BASE_URL"
+          --dart-define=SUPABASE_URL="$SUPABASE_URL"
+          --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aarogya-saathi-apk
+          path: apps/mobile_flutter/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
