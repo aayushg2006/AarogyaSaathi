@@ -227,20 +227,35 @@ Future<bool> showConfirmSheet(
             const SizedBox(height: AsSpace.xs),
             Text(source, style: t.bodySmall?.copyWith(color: AsColors.inkSoft)),
             const SizedBox(height: AsSpace.lg),
-            for (final (label, value) in rows)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AsSpace.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            // Long lists scroll; the yes/no buttons always stay visible.
+            Flexible(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.5,
+                ),
+                child: ListView(
+                  shrinkWrap: true,
                   children: [
-                    Text(
-                      label,
-                      style: t.labelMedium?.copyWith(color: AsColors.inkSoft),
-                    ),
-                    Text(value, style: t.titleMedium),
+                    for (final (label, value) in rows)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AsSpace.md),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              label,
+                              style: t.labelMedium?.copyWith(
+                                color: AsColors.inkSoft,
+                              ),
+                            ),
+                            Text(value, style: t.titleMedium),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),
+            ),
             const SizedBox(height: AsSpace.sm),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),

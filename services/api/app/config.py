@@ -44,7 +44,10 @@ class Settings(BaseSettings):
     # LLM / vision
     gemini_api_key: str = ""
     llm_model: str = "gemini-3.5-flash-lite"  # chat + tool calling (checked against Gemini docs, Nov 2026)
-    vision_model: str = "gemini-4-hydrogen"  # prescription images / PDFs
+    # Prescription images / PDFs. flash-lite read our samples accurately in ~3.5 s; hydrogen is the
+    # fallback when the primary is overloaded (503/429).
+    vision_model: str = "gemini-3.5-flash-lite"
+    vision_fallback_model: str = "gemini-4-hydrogen"
 
     # Limits
     max_audio_seconds: int = 30  # Sarvam REST limit

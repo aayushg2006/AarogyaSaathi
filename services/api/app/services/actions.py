@@ -65,8 +65,9 @@ async def execute_action(db: SupabaseREST, user_id: str, action: dict) -> dict:
                 "description": p.get("description"),
                 "due_at": _due_at(p.get("due_date")),
                 "status": "planned",
-                "source_type": "voice",
-                "source_id": action["id"],
+                # Steps proposed from a reviewed prescription keep it as their source.
+                "source_type": "prescription_review" if p.get("source_type") == "prescription_review" else "voice",
+                "source_id": p.get("source_id") if p.get("source_type") == "prescription_review" else action["id"],
             },
         )
         result = {"journey_step_id": rows[0]["id"]}

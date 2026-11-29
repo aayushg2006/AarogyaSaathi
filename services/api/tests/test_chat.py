@@ -31,6 +31,8 @@ class FakeDB:
             "reminders": [],
             "facilities": [],
             "prescriptions": [],
+            "prescription_items": [],
+            "voice_terms": [],
         }
         self._n = 0
 
@@ -63,6 +65,18 @@ class FakeDB:
             self.tables[table].append(r)
             out.append(dict(r))
         return out
+
+    async def delete(self, table, params):
+        keep = [r for r in self.tables[table] if not self._match(r, params)]
+        gone = len(self.tables[table]) - len(keep)
+        self.tables[table] = keep
+        return [{}] * gone
+
+    async def upsert(self, table, rows, on_conflict):
+        keys = on_conflict.split(",")
+        seen = {tuple(r.get(k) for k in keys) for r in self.tables[table]}
+        fresh = [r for r in rows if tuple(r.get(k) for k in keys) not in seen]
+        return await self.insert(table, fresh) if fresh else []
 
     async def update(self, table, params, values):
         hit = [r for r in self.tables[table] if self._match(r, params)]
