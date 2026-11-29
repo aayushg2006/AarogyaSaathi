@@ -192,3 +192,69 @@ class _ToranPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ToranPainter old) => old.color != color;
 }
+
+/// Every write goes through this sheet: what will be saved, where it came from,
+/// a big "yes" and a plain "no". Returns true only on an explicit yes.
+Future<bool> showConfirmSheet(
+  BuildContext context, {
+  required String title,
+  required List<(String, String)> rows,
+  required String source,
+  required String yesLabel,
+  required String noLabel,
+}) async {
+  final t = Theme.of(context).textTheme;
+  final result = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AsColors.card,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AsRadius.md)),
+    ),
+    builder: (context) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AsSpace.page,
+          AsSpace.xl,
+          AsSpace.page,
+          AsSpace.lg,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(title, style: t.headlineSmall),
+            const SizedBox(height: AsSpace.xs),
+            Text(source, style: t.bodySmall?.copyWith(color: AsColors.inkSoft)),
+            const SizedBox(height: AsSpace.lg),
+            for (final (label, value) in rows)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AsSpace.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: t.labelMedium?.copyWith(color: AsColors.inkSoft),
+                    ),
+                    Text(value, style: t.titleMedium),
+                  ],
+                ),
+              ),
+            const SizedBox(height: AsSpace.sm),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(yesLabel),
+            ),
+            const SizedBox(height: AsSpace.sm),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(noLabel),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  return result ?? false;
+}
