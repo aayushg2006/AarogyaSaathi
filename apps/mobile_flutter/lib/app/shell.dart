@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../features/journey/journey_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -79,7 +80,11 @@ class AppShell extends ConsumerWidget {
                 tab(1),
                 _MicButton(
                   label: tr(lang, 'mic.hint'),
-                  onTap: () => context.push('/voice'),
+                  onTap: () async {
+                    await context.push('/voice');
+                    // Steps saved by voice show up straight away.
+                    ref.invalidate(journeyProvider);
+                  },
                 ),
                 tab(2),
                 tab(3),

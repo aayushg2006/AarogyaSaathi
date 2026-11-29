@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../journey/journey_models.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
@@ -156,6 +157,7 @@ class _RxReviewScreenState extends ConsumerState<RxReviewScreen> {
     }
     if (!mounted) return;
     ref.invalidate(prescriptionsProvider);
+    ref.invalidate(journeyProvider);
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(tr(lang, 'rx.saved'))));

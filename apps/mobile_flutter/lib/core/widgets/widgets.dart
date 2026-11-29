@@ -51,7 +51,7 @@ class PaperCard extends StatelessWidget {
   }
 }
 
-enum StepStatus { pending, done, unclear }
+enum StepStatus { pending, done, unclear, skipped }
 
 /// Status is always icon + word + colour, never colour alone.
 class StatusChip extends StatelessWidget {
@@ -74,6 +74,11 @@ class StatusChip extends StatelessWidget {
         Icons.help_outline,
       ),
       StepStatus.pending => (AsColors.neel, AsColors.neelTint, Icons.schedule),
+      StepStatus.skipped => (
+        AsColors.inkSoft,
+        AsColors.sunken,
+        Icons.remove_circle_outline,
+      ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

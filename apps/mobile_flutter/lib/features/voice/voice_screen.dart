@@ -49,7 +49,9 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
   static const _noSpeechTimeout = Duration(
     seconds: 10,
   ); // stop if nobody speaks
-  static const _speechDbfs = -42.0; // louder than this counts as speech
+  // Speech = this many dB above the room's background level (learned per turn).
+  static const _speechAboveFloorDb = 10.0;
+  static const _warmup = Duration(milliseconds: 600); // learn the floor first
 
   final _recorder = AudioRecorder();
   final _player = AudioPlayer();
@@ -65,6 +67,8 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
   StreamSubscription<Amplitude>? _levels;
   DateTime _listenStartedAt = DateTime.now();
   DateTime? _lastVoiceAt;
+  double? _noiseFloor;
+  double _level = 0; // 0..1 for the level bar
 
   /// Hands-free: the mic opens on arrival and again after each spoken reply.
   /// Turned off when the patient starts typing.
@@ -136,6 +140,8 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
     );
     _listenStartedAt = DateTime.now();
     _lastVoiceAt = null;
+    _noiseFloor = null;
+    _level = 0;
     _clipTimer = Timer(_maxClip, () => _finishTurn(send: true));
     _levels = _recorder
         .onAmplitudeChanged(const Duration(milliseconds: 200))
@@ -148,10 +154,21 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
   }
 
   /// Ends the turn after a 5 s pause in speech, or gives up if nobody speaks.
+  /// The threshold adapts to the room: phones report very different dBFS
+  /// levels for "silence", so a fixed number never ended the turn on device.
   void _onLevel(Amplitude a) {
     if (_phase != VoicePhase.listening) return;
     final now = DateTime.now();
-    if (a.current > _speechDbfs) _lastVoiceAt = now;
+    final cur = a.current.isFinite ? a.current.clamp(-100.0, 0.0) : -100.0;
+    final floor = _noiseFloor;
+    // The floor follows quiet moments immediately and drifts up only very slowly.
+    _noiseFloor = floor == null || cur < floor
+        ? cur
+        : floor + (cur - floor) * 0.01;
+    final above = cur - _noiseFloor!;
+    if (mounted) setState(() => _level = (above / 30).clamp(0.0, 1.0));
+    if (now.difference(_listenStartedAt) < _warmup) return;
+    if (above > _speechAboveFloorDb) _lastVoiceAt = now;
     final lastVoice = _lastVoiceAt;
     if (lastVoice != null && now.difference(lastVoice) >= _endOfTurnSilence) {
       _finishTurn(send: true);
@@ -362,6 +379,7 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
               errorKey: _errorKey,
               onSend: busy || listening ? null : () => _send(),
               onTyping: _stopHandsFree,
+              level: _level,
             ),
             Padding(
               padding: const EdgeInsets.only(
@@ -423,6 +441,7 @@ class _Composer extends StatelessWidget {
     required this.errorKey,
     required this.onSend,
     required this.onTyping,
+    required this.level,
   });
 
   final AppLang lang;
@@ -431,6 +450,7 @@ class _Composer extends StatelessWidget {
   final String? errorKey;
   final VoidCallback? onSend;
   final VoidCallback onTyping;
+  final double level;
 
   @override
   Widget build(BuildContext context) {
@@ -460,6 +480,19 @@ class _Composer extends StatelessWidget {
               child: Text(
                 status,
                 style: t.bodyMedium?.copyWith(color: AsColors.inkSoft),
+              ),
+            ),
+          if (phase == VoicePhase.listening)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AsSpace.sm),
+              child: Semantics(
+                label: 'Voice level',
+                child: LinearProgressIndicator(
+                  value: level,
+                  minHeight: 4,
+                  color: AsColors.neel,
+                  backgroundColor: AsColors.sunken,
+                ),
               ),
             ),
           if (errorKey != null)
