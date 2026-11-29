@@ -5,7 +5,7 @@ Each task: one branch, one PR, checks green (see CLAUDE.md), then tick it here w
 
 ## 0. Unblock (humans, day 0)
 - [x] H-1 Wispr Flow API is invite-only; no access before the deadline → Sarvam is the only speech provider (adapter kept behind `STT_PRIMARY=wispr`).
-- [ ] H-2 Supabase project (free) created. Enable Phone auth **without Twilio**: httpSMS app on the team phone sends OTPs via a Send-SMS hook; add test numbers + fixed OTPs valid until 15 Dec 2026. Secrets `HTTPSMS_API_KEY`, `HTTPSMS_FROM` in Edge Function secrets.
+- [x] H-2 Supabase project (free) created. Enable Phone auth **without Twilio**: httpSMS app on the team phone sends OTPs via a Send-SMS hook; add test numbers + fixed OTPs valid until 15 Dec 2026. Secrets `HTTPSMS_API_KEY`, `HTTPSMS_FROM` in Edge Function secrets.
 - [x] H-3 Sarvam and Gemini keys in `services/api/.env` (Gemini free tier: fictional data only).
 - [ ] H-4 Live link on free hosting: static host for the web build + free container host for the API (check free-tier limits first).
 - [ ] H-5 Collect ~10 **fictional** prescription images (2 deliberately blurry) into `docs/samples/` (never real patients).
@@ -24,7 +24,7 @@ Each task: one branch, one PR, checks green (see CLAUDE.md), then tick it here w
 - [x] **T-M1 P0** (permissions, desugaring, minSdk 24, label done; APK built by `.github/workflows/android-apk.yml`; custom icon still to do) Android setup: minSdk per plugins, permissions (RECORD_AUDIO, CAMERA, POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM, ACCESS_FINE_LOCATION, INTERNET), app name "Aarogya-Saathi", adaptive icon (simple neel/haldi mark, no stock clip-art).
 - [ ] **T-M2 P1** Bundle Mukta + Tiro Devanagari Hindi under `assets/fonts`, disable runtime font fetching.
 - [ ] **T-M3 P1** Move `core/strings.dart` to `.arb` + gen-l10n (en, hi, mr; Hinglish as a custom table).
-- [ ] **T-M4 P0** (screens, router gate, profile migration and `send-sms` hook written; waiting on migration apply + hook enable + device test) Onboarding: language picker (big tiles in native script) → phone OTP (supabase_flutter) → name (voice or text). Router redirect when signed out. Accept: test number signs in on device.
+- [x] **T-M4 P0** (done: language → phone OTP via Send-SMS hook + httpSMS → profile with confirm sheet; real number and test number both sign in on device) Onboarding: language picker (big tiles in native script) → phone OTP (supabase_flutter) → name (voice or text). Router redirect when signed out. Accept: test number signs in on device.
 - [ ] **T-M5 P0** Prescription flow: camera/gallery → crop/preview → compress (~1600 px, <1 MB) → upload to `prescription-images/{uid}/{id}.jpg` → `POST /prescriptions/{id}/analyze` → review screen: image on top, fields below, each with status chip; confirm / edit / mark unclear. Accept: blurry sample shows "Unable to read".
 - [ ] **T-M6 P0** Journey from confirmed items; `GET /journeys/next` powers the Today "next step" card; mark done with confirmation.
 - [ ] **T-M7 P0** Find: geolocator (permission at point of use, manual area fallback), facility cards with type icon, approx. distance, services, last-verified date, DEMO badge, Call (`tel:`) + Directions (Google Maps URL).
@@ -49,7 +49,7 @@ Each task: one branch, one PR, checks green (see CLAUDE.md), then tick it here w
 - [ ] **T-B6 P0** Cross-user RLS test with two test accounts (script in `services/api/tests/integration/`, skipped without env).
 
 ## Database
-- [ ] **T-D1 P0** Apply migration to the dev project via Supabase MCP; run security advisor; fix findings.
+- [x] **T-D1 P0** (3 migrations + demo seed applied; security advisor clean) Apply migration to the dev project via Supabase MCP; run security advisor; fix findings.
 - [ ] **T-D2 P0** Replace DEMO facilities with ~30 team-verified Mumbai facilities (`is_demo=false`, `last_verified_at`).
 
 ## Ops & demo
