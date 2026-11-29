@@ -33,10 +33,13 @@ AUTO_DETECT_MIN_BYTES = 3 * 32_000 + 44
 
 def build_sarvam_form(audio_wav: bytes, context: VoiceContext, model: str) -> dict[str, str]:
     """Multipart text fields for one transcription request (no audio)."""
-    auto = len(audio_wav) >= AUTO_DETECT_MIN_BYTES and context.language != "hi-Latn"
+    # Long enough clips are always auto-detected, whatever the profile says: a Hinglish
+    # profile must still be able to speak Marathi or English and be answered in it.
+    auto = len(audio_wav) >= AUTO_DETECT_MIN_BYTES
     form = {
         "model": model,
-        "mode": SARVAM_MODE.get(context.language, "transcribe"),
+        # codemix keeps English medical words in Latin script for any detected language.
+        "mode": "codemix" if auto else SARVAM_MODE.get(context.language, "transcribe"),
         "language_code": "unknown" if auto else SARVAM_LANGUAGE.get(context.language, "unknown"),
     }
     if model.startswith("saaras:v4"):
@@ -80,8 +83,12 @@ class SarvamProvider:
         if not isinstance(text, str):
             raise STTError("sarvam: unexpected response shape")
         detected = FROM_SARVAM.get(body.get("language_code") or "")
-        # Keep the Hinglish profile even when Sarvam reports hi-IN.
-        language = context.language if context.language == "hi-Latn" or not detected else detected
+        # Hindi speech from a Hinglish-profile user is answered in Hinglish; any other detected
+        # language (Marathi, English) wins over the profile.
+        if not detected or (detected == "hi" and context.language == "hi-Latn"):
+            language = context.language
+        else:
+            language = detected
         return Transcript(
             text=text.strip(),
             language=language,

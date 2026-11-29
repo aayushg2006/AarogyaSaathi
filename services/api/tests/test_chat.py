@@ -320,3 +320,32 @@ def test_wrong_language_reply_is_rewritten_once(env):
     llm.text = "Your CBC test is pending."  # already English: no rewrite
     post("What is pending now?")
     assert llm.rewrites == 1
+
+
+@pytest.mark.parametrize(
+    ("a", "b"),
+    [("CBC test", "CBC"), ("Thyroid Profile (T3, T4, TSH)", "thyroid profile test"), ("HbA1c", "HBA1C Test")],
+)
+def test_same_step_key(a, b):
+    from app.services.chat_tools import same_step_key
+
+    assert same_step_key(a) == same_step_key(b)
+
+
+async def test_duplicate_step_is_not_proposed_again():
+    db = FakeDB()
+
+    async def open_keys(_db):
+        return {"cbc": {"id": "s1", "title": "CBC"}}
+
+    import app.services.chat_tools as ct
+
+    original = ct.open_step_keys
+    ct.open_step_keys = open_keys
+    try:
+        out = await ChatToolbox(db, "user-1", "conv1").call(
+            "propose_journey_step", {"title": "CBC test", "step_type": "test"}
+        )
+    finally:
+        ct.open_step_keys = original
+    assert out["status"] == "already_in_journey" and db.tables["pending_actions"] == []

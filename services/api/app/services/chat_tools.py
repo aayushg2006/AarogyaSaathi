@@ -5,6 +5,7 @@ Write tools never write: they create a `pending_actions` row that the patient mu
 confirm with a tap or a spoken "haan" (see services/actions.py).
 """
 
+import re
 from datetime import date, datetime
 from typing import Any
 
@@ -110,6 +111,25 @@ TOOL_DECLARATIONS: list[dict[str, Any]] = [
         },
     },
 ]
+
+
+def same_step_key(title: str) -> str:
+    """'CBC test' == 'CBC'; 'Thyroid Profile (T3, T4, TSH)' == 'thyroid profile test'."""
+    t = re.sub(r"\([^)]*\)", " ", title.lower())
+    t = re.sub(r"\b(tests?|investigations?|jaanch|janch)\b", " ", t)
+    return re.sub(r"[^a-z0-9ऀ-ॿ]+", " ", t).strip()
+
+
+async def open_step_keys(db: SupabaseREST) -> dict[str, dict]:
+    rows = await db.select(
+        "journey_steps",
+        {
+            "select": "id,title,status,care_journeys!inner(status)",
+            "care_journeys.status": "eq.active",
+            "status": f"in.{OPEN_STEP_STATUSES}",
+        },
+    )
+    return {same_step_key(r["title"]): r for r in rows}
 
 
 class ToolError(Exception):
@@ -241,6 +261,13 @@ class ChatToolbox:
         title = title.strip()[:120]
         if not title:
             raise ToolError("title is required")
+        existing = (await open_step_keys(self.db)).get(same_step_key(title))
+        if existing:
+            return {
+                "status": "already_in_journey",
+                "step": {"id": existing["id"], "title": existing["title"]},
+                "instruction": "Tell the patient this is already in their journey; do not add it again.",
+            }
         payload = {
             "title": title,
             "step_type": step_type,

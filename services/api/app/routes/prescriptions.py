@@ -15,6 +15,7 @@ from ..config import Settings, get_settings
 from ..schemas.prescription import ReviewRequest
 from ..schemas.voice import SUPPORTED_LANGUAGES
 from ..services import storage
+from ..services.chat_tools import open_step_keys, same_step_key
 from ..services.extraction import ExtractionError, PrescriptionReader, flatten
 from ..services.supabase_rest import SupabaseREST
 
@@ -279,8 +280,11 @@ async def _after_confirm(db: SupabaseREST, rx_id: str, items: list[dict]) -> lis
 
     conversation_id = f"rx-{rx_id}"
     proposals = []
+    already = await open_step_keys(db)  # don't propose a test that is already pending
     for i in confirmed:
         if i["item_group"] == "test" and i["field_key"] == "name":
+            if same_step_key(i.get("user_confirmed_text") or "") in already:
+                continue
             payload = {
                 "title": i.get("user_confirmed_text"),
                 "step_type": "test",

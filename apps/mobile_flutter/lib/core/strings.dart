@@ -772,6 +772,67 @@ const _s = <String, Map<AppLang, String>>{
     AppLang.en: 'Listen',
     AppLang.mr: 'ऐका',
   },
+  'journey.empty': {
+    AppLang.hi: 'अभी कोई कदम नहीं है। पर्चा जोड़ें या माइक से बताएँ।',
+    AppLang.hiLatn:
+        'Abhi koi kadam nahi hai. Parcha jodein ya mic se batayein.',
+    AppLang.en: 'No steps yet. Add a prescription or tell us using the mic.',
+    AppLang.mr: 'अजून कोणतीही पायरी नाही. चिठ्ठी जोडा किंवा माइकने सांगा.',
+  },
+  'journey.allDone': {
+    AppLang.hi: 'सब कदम पूरे हो गए।',
+    AppLang.hiLatn: 'Sab kadam poore ho gaye.',
+    AppLang.en: 'All steps are done.',
+    AppLang.mr: 'सर्व पायऱ्या पूर्ण झाल्या.',
+  },
+  'journey.markDone': {
+    AppLang.hi: 'हो गया',
+    AppLang.hiLatn: 'Ho gaya',
+    AppLang.en: 'Mark as done',
+    AppLang.mr: 'झाले',
+  },
+  'journey.postpone': {
+    AppLang.hi: 'आगे बढ़ाएँ',
+    AppLang.hiLatn: 'Aage badhayein',
+    AppLang.en: 'Postpone',
+    AppLang.mr: 'पुढे ढकला',
+  },
+  'journey.notApplicable': {
+    AppLang.hi: 'लागू नहीं',
+    AppLang.hiLatn: 'Laagu nahi',
+    AppLang.en: 'Not applicable',
+    AppLang.mr: 'लागू नाही',
+  },
+  'journey.reopen': {
+    AppLang.hi: 'फिर से बाक़ी करें',
+    AppLang.hiLatn: 'Phir se baaki karein',
+    AppLang.en: 'Mark as pending again',
+    AppLang.mr: 'पुन्हा बाकी करा',
+  },
+  'journey.newDate': {
+    AppLang.hi: 'नई तारीख़',
+    AppLang.hiLatn: 'Nayi tareekh',
+    AppLang.en: 'New date',
+    AppLang.mr: 'नवी तारीख',
+  },
+  'journey.updated': {
+    AppLang.hi: 'बदल दिया',
+    AppLang.hiLatn: 'Badal diya',
+    AppLang.en: 'Updated',
+    AppLang.mr: 'बदलले',
+  },
+  'journey.noDate': {
+    AppLang.hi: 'तारीख़ तय नहीं',
+    AppLang.hiLatn: 'Tareekh tay nahi',
+    AppLang.en: 'No date set',
+    AppLang.mr: 'तारीख ठरलेली नाही',
+  },
+  'journey.done': {
+    AppLang.hi: 'पूरे हुए',
+    AppLang.hiLatn: 'Poore hue',
+    AppLang.en: 'Done',
+    AppLang.mr: 'पूर्ण',
+  },
 };
 
 String tr(AppLang lang, String key) =>
