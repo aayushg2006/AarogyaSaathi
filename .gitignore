@@ -1,0 +1,30 @@
+# secrets
+.env
+*.env
+!.env.example
+*.jks
+*.keystore
+key.properties
+google-services.json
+GoogleService-Info.plist
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# flutter / dart
+apps/mobile_flutter/.dart_tool/
+apps/mobile_flutter/build/
+apps/mobile_flutter/.flutter-plugins*
+apps/mobile_flutter/.packages
+apps/mobile_flutter/pubspec_overrides.yaml
+
+# os / editors
+.DS_Store
+.idea/
+*.iml
+.vscode/
+.claude/settings.local.json

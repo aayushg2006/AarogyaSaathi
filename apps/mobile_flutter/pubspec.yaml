@@ -1,0 +1,37 @@
+name: aarogya_saathi
+description: Aarogya-Saathi — voice-first healthcare journey companion.
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.9.0 <4.0.0"
+
+# Versions pinned from the first `flutter pub upgrade` (Flutter 3.50.1, Dart 3.14).
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.1.4
+  supabase_flutter: ^2.18.3
+  dio: ^5.11.1
+  google_fonts: ^9.0.0
+  intl: ^0.20.3
+  record: ^7.2.0
+  image_picker: ^1.2.4
+  geolocator: ^14.1.2
+  url_launcher: ^6.3.3
+  flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.2
+  flutter_secure_storage: ^11.2.0
+  just_audio: ^0.10.6
+  flutter_tts: ^4.2.5
+  path_provider: ^2.1.6
+  material_ui: 1.11.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

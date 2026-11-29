@@ -1,0 +1,194 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/theme/colors.dart';
+import '../../app/theme/tokens.dart';
+
+/// Flat card with a warm hairline border. No shadows anywhere in the app.
+class PaperCard extends StatelessWidget {
+  const PaperCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding,
+    this.accent,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry? padding;
+
+  /// Optional left accent strip (e.g. haldi for "today", mitti for "needs attention").
+  final Color? accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = Padding(
+      padding: padding ?? const EdgeInsets.all(AsSpace.lg),
+      child: child,
+    );
+    return Material(
+      color: AsColors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AsRadius.md),
+        side: const BorderSide(color: AsColors.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: accent == null
+            ? body
+            : IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(width: 4, color: accent),
+                    Expanded(child: body),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+enum StepStatus { pending, done, unclear }
+
+/// Status is always icon + word + colour, never colour alone.
+class StatusChip extends StatelessWidget {
+  const StatusChip({super.key, required this.status, required this.label});
+
+  final StepStatus status;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fg, bg, icon) = switch (status) {
+      StepStatus.done => (
+        AsColors.neem,
+        AsColors.neemTint,
+        Icons.check_circle_outline,
+      ),
+      StepStatus.unclear => (
+        AsColors.mitti,
+        AsColors.mittiTint,
+        Icons.help_outline,
+      ),
+      StepStatus.pending => (AsColors.neel, AsColors.neelTint, Icons.schedule),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(AsRadius.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: fg),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: fg),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SectionHeader extends StatelessWidget {
+  const SectionHeader(this.title, {super.key, this.trailing});
+
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: AsSpace.xl, bottom: AsSpace.sm),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+/// Small "DEMO" tag: every piece of sample data must carry it (PRD demo integrity).
+class DemoBadge extends StatelessWidget {
+  const DemoBadge(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        border: Border.all(color: AsColors.inkFaint),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        label.toUpperCase(),
+        style: Theme.of(
+          context,
+        ).textTheme.labelSmall?.copyWith(letterSpacing: 0.8),
+      ),
+    );
+  }
+}
+
+/// The one decorative motif: a thin toran-like line of dots and small diamonds,
+/// drawn in the border colour. Use at most once per screen, under a page title.
+class ToranDivider extends StatelessWidget {
+  const ToranDivider({super.key, this.color = AsColors.line});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 12,
+      width: double.infinity,
+      child: CustomPaint(painter: _ToranPainter(color)),
+    );
+  }
+}
+
+class _ToranPainter extends CustomPainter {
+  _ToranPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    final fill = Paint()..color = color;
+    final y = size.height / 2;
+    canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
+    const step = 28.0;
+    for (var x = step / 2; x < size.width; x += step) {
+      final i = (x / step).floor();
+      if (i.isEven) {
+        final d = Path()
+          ..moveTo(x, y - 4)
+          ..lineTo(x + 4, y)
+          ..lineTo(x, y + 4)
+          ..lineTo(x - 4, y)
+          ..close();
+        canvas.drawPath(d, fill);
+      } else {
+        canvas.drawCircle(Offset(x, y), 1.8, fill);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ToranPainter old) => old.color != color;
+}

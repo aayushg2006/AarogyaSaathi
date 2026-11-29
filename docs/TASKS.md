@@ -1,0 +1,58 @@
+# Aarogya-Saathi — task backlog for Claude Code
+
+Legend: `[x]` done · `[ ]` to do · **P0** must ship for the demo · **P1** if time · **P2** later.
+Each task: one branch, one PR, checks green (see CLAUDE.md), then tick it here with a one-line note.
+
+## 0. Unblock (humans, day 0)
+- [x] H-1 Wispr Flow API is invite-only; no access before the deadline → Sarvam is the only speech provider (adapter kept behind `STT_PRIMARY=wispr`).
+- [ ] H-2 Supabase project (free) created. Enable Phone auth **without Twilio**: httpSMS app on the team phone sends OTPs via a Send-SMS hook; add test numbers + fixed OTPs valid until 15 Dec 2026. Secrets `HTTPSMS_API_KEY`, `HTTPSMS_FROM` in Edge Function secrets.
+- [x] H-3 Sarvam and Gemini keys in `services/api/.env` (Gemini free tier: fictional data only).
+- [ ] H-4 Live link on free hosting: static host for the web build + free container host for the API (check free-tier limits first).
+- [ ] H-5 Collect ~10 **fictional** prescription images (2 deliberately blurry) into `docs/samples/` (never real patients).
+
+## Done in boilerplate
+- [x] B-0 FastAPI skeleton: settings, Supabase JWT verification (JWKS + legacy HS256), stable error shape, request IDs.
+- [x] B-1 STT adapters + router. Sarvam Saaras v4 is primary (auto language detect, codemix/translit modes, `keyterms` from confirmed `voice_terms`, 30 s REST cap).
+- [x] B-2 `GET /api/v1/voice/session`, `POST /api/v1/voice/transcribe`, `GET /api/v1/facilities` (distance-sorted).
+- [x] B-3 Emergency phrase screen (en / Hinglish / hi / mr) + 112 messages.
+- [x] D-0 Migration: all tables, RLS owner policies, private `prescription-images` bucket + storage policies, demo facility seed.
+- [x] O-0 Root `docker-compose.yml`: `api` + `web` (Flutter web via nginx, proxies `/api`). Starts with no `.env` (demo mode, `key_not_set`).
+- [x] M-0a Flutter skeleton: theme/tokens, shell with 4 tabs + centre mic, Today, Journey, Records, Find, Voice, Profile (demo data).
+
+## Mobile (Flutter)
+- [x] **T-M0 P0** Android + web platforms generated, versions pinned (Flutter 3.50.1), `material_ui` imports, analyze clean, tests green, web build compiles.
+- [ ] **T-M1 P0** Android setup: minSdk per plugins, permissions (RECORD_AUDIO, CAMERA, POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM, ACCESS_FINE_LOCATION, INTERNET), app name "Aarogya-Saathi", adaptive icon (simple neel/haldi mark, no stock clip-art).
+- [ ] **T-M2 P1** Bundle Mukta + Tiro Devanagari Hindi under `assets/fonts`, disable runtime font fetching.
+- [ ] **T-M3 P1** Move `core/strings.dart` to `.arb` + gen-l10n (en, hi, mr; Hinglish as a custom table).
+- [ ] **T-M4 P0** Onboarding: language picker (big tiles in native script) → phone OTP (supabase_flutter) → name (voice or text). Router redirect when signed out. Accept: test number signs in on device.
+- [ ] **T-M5 P0** Prescription flow: camera/gallery → crop/preview → compress (~1600 px, <1 MB) → upload to `prescription-images/{uid}/{id}.jpg` → `POST /prescriptions/{id}/analyze` → review screen: image on top, fields below, each with status chip; confirm / edit / mark unclear. Accept: blurry sample shows "Unable to read".
+- [ ] **T-M6 P0** Journey from confirmed items; `GET /journeys/next` powers the Today "next step" card; mark done with confirmation.
+- [ ] **T-M7 P0** Find: geolocator (permission at point of use, manual area fallback), facility cards with type icon, approx. distance, services, last-verified date, DEMO badge, Call (`tel:`) + Directions (Google Maps URL).
+- [ ] **T-M8 P0** Reminders: confirm sheet (title, date, time in 12h with "subah/dopahar/shaam" in Hindi) → `flutter_local_notifications` + `POST /reminders`. Handle denied permission without claiming success.
+- [ ] **T-M9 P1** Emergency banner component (sindoor), call-112 button, shown whenever the API flags emergency.
+- [ ] **T-M10 P1** Accessibility pass: Semantics labels, 56 dp targets, text scale 1.4 layouts, TalkBack walkthrough.
+
+## Voice (Sarvam)
+- [x] **T-V0 P0** Sarvam STT/TTS request shapes verified against docs.sarvam.ai; `sarvam.py` + tests updated.
+- [ ] **T-V1 P0** Flutter Mode A: `record` to 16 kHz mono WAV (≤30 s, silence trim) → `POST /voice/transcribe` → editable transcript. Works on Android and web.
+- [ ] **T-V2 P0** `voice_terms` writer: on prescription review confirm, upsert confirmed medicine/test names; on facility selection, add facility name.
+- [ ] **T-V3 P2** Live partial text via Sarvam realtime WebSocket (only if time).
+- [ ] **T-V4 P1** Demo proof: same utterance with and without `keyterms`; save both transcripts in `docs/demo/`.
+- [ ] **T-V5 P1** `POST /voice/speak`: Sarvam Bulbul v3 in hi/mr/en; app plays with `just_audio`; fallback `flutter_tts`.
+
+## Backend
+- [ ] **T-B1 P0** Prescriptions: `POST /prescriptions` (multipart, magic-byte check, ≤5 MB), `POST /{id}/analyze` (Gemini vision, strict JSON schema, Pydantic validation, bounded retry, never infer missing values), `GET` list/detail, `PATCH /{id}/review`.
+- [ ] **T-B2 P0** Journeys: create from confirmed review, steps CRUD (allowed fields only), `GET /journeys/next`.
+- [ ] **T-B3 P0** Reminders CRUD.
+- [ ] **T-B4 P0** Chat: `POST /chat` → emergency screen → Gemini tool calling with allow-listed tools (`search_facilities`, `get_journey`, `get_next_steps`, `get_prescription_items`, `propose_journey_step`, `propose_reminder`) → answer + proposed actions. `POST /actions/{id}/confirm` executes.
+- [ ] **T-B5 P1** Rate limiting per user (simple in-memory token bucket) on voice/chat/analyze.
+- [ ] **T-B6 P0** Cross-user RLS test with two test accounts (script in `services/api/tests/integration/`, skipped without env).
+
+## Database
+- [ ] **T-D1 P0** Apply migration to the dev project via Supabase MCP; run security advisor; fix findings.
+- [ ] **T-D2 P0** Replace DEMO facilities with ~30 team-verified Mumbai facilities (`is_demo=false`, `last_verified_at`).
+
+## Ops & demo
+- [ ] **T-O1 P1** Deploy web + API to free hosting; `curl https://<api-host>/health` shows `supabase: ok`.
+- [ ] **T-O2 P0** Release APK (`flutter build apk --release --dart-define=...`), install on 2 phones.
+- [ ] **T-O3 P0** Run PRD §18 minimum pre-demo test set; record a fallback video; rehearse the 4:30 script.

@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "skills": {
+    "speech-to-text": {
+      "source": "sarvamai/skills",
+      "commit": "a9bab6a8cda76961fe4e1d80e0e65745d20c01ea",
+      "sourceType": "github",
+      "skillPath": "speech-to-text/SKILL.md",
+      "computedHash": "ef5732043e6ced1b1fef18dbe609e1f914ef4723bd50772e1f26fff1e47dc071"
+    },
+    "supabase-server": {
+      "source": "supabase/server",
+      "commit": "eca65a961ab41d2c5c0c17b9c81308427942b63f",
+      "sourceType": "github",
+      "skillPath": "skills/supabase-server/SKILL.md",
+      "computedHash": "9a560aef83b25cbd6aa1c4f77dcdad7c771014d7ba30f64811b81516477ead12"
+    }
+  }
+}

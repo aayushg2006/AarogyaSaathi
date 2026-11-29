@@ -1,0 +1,32 @@
+# `docker compose up` starts the app with no .env and no keys: open http://localhost:8080
+# (port busy? `WEB_PORT=8090 docker compose up`).
+# Without keys the app runs in demo mode on sample data; features that need a key say "key not set".
+#
+# Real mode:
+#   services/api/.env  -> backend secrets (copy services/api/.env.example)
+#   ./.env             -> public build values for the web app (copy .env.example)
+services:
+  api:
+    build: ./services/api
+    env_file:
+      - path: ./services/api/.env
+        required: false
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+    restart: unless-stopped
+    expose: ["8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  web:
+    build:
+      context: ./apps/mobile_flutter
+      args:
+        SUPABASE_URL: ${SUPABASE_URL:-}
+        SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
+    restart: unless-stopped
+    ports: ["${WEB_PORT:-8080}:80"]
+    depends_on: [api]
