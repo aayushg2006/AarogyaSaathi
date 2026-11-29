@@ -342,6 +342,152 @@ const _s = <String, Map<AppLang, String>>{
     AppLang.en: 'Sign out',
     AppLang.mr: 'लॉग आउट',
   },
+  'voice.transcribing': {
+    AppLang.hi: 'लिख रहे हैं…',
+    AppLang.hiLatn: 'Likh rahe hain…',
+    AppLang.en: 'Writing it down…',
+    AppLang.mr: 'लिहित आहोत…',
+  },
+  'voice.thinking': {
+    AppLang.hi: 'देख रहे हैं…',
+    AppLang.hiLatn: 'Dekh rahe hain…',
+    AppLang.en: 'Checking…',
+    AppLang.mr: 'पाहत आहोत…',
+  },
+  'voice.send': {
+    AppLang.hi: 'भेजें',
+    AppLang.hiLatn: 'Bhejein',
+    AppLang.en: 'Send',
+    AppLang.mr: 'पाठवा',
+  },
+  'voice.replay': {
+    AppLang.hi: 'फिर से सुनें',
+    AppLang.hiLatn: 'Phir se sunein',
+    AppLang.en: 'Play again',
+    AppLang.mr: 'पुन्हा ऐका',
+  },
+  'voice.editHint': {
+    AppLang.hi: 'यहाँ ठीक कर सकते हैं',
+    AppLang.hiLatn: 'Yahan theek kar sakte hain',
+    AppLang.en: 'You can correct it here',
+    AppLang.mr: 'इथे दुरुस्त करू शकता',
+  },
+  'voice.typeHint': {
+    AppLang.hi: 'या यहाँ लिखें',
+    AppLang.hiLatn: 'Ya yahan likhein',
+    AppLang.en: 'Or type here',
+    AppLang.mr: 'किंवा इथे लिहा',
+  },
+  'voice.err.mic': {
+    AppLang.hi: 'माइक की अनुमति नहीं मिली। Settings में अनुमति दें।',
+    AppLang.hiLatn: 'Mic ki anumati nahi mili. Settings mein anumati dein.',
+    AppLang.en:
+        'Microphone permission was not given. Please allow it in Settings.',
+    AppLang.mr: 'माइकची परवानगी मिळाली नाही. Settings मध्ये परवानगी द्या.',
+  },
+  'voice.err.heard': {
+    AppLang.hi: 'आवाज़ साफ़ नहीं आई। फिर से बोलें या लिखें।',
+    AppLang.hiLatn: 'Awaaz saaf nahi aayi. Phir se bolein ya likhein.',
+    AppLang.en: 'Could not catch that. Please speak again or type.',
+    AppLang.mr: 'आवाज स्पष्ट आला नाही. पुन्हा बोला किंवा लिहा.',
+  },
+  'voice.err.network': {
+    AppLang.hi: 'अभी server से जुड़ नहीं पा रहे। थोड़ी देर बाद कोशिश करें।',
+    AppLang.hiLatn:
+        'Abhi server se jud nahi pa rahe. Thodi der baad koshish karein.',
+    AppLang.en: 'Can not reach the server right now. Please try again shortly.',
+    AppLang.mr: 'आत्ता server शी जोडता येत नाही. थोड्या वेळाने प्रयत्न करा.',
+  },
+  'voice.keyNotSet': {
+    AppLang.hi: 'डेमो मोड: बातचीत के लिए keys सेट नहीं हैं।',
+    AppLang.hiLatn: 'Demo mode: baatcheet ke liye keys set nahi hain.',
+    AppLang.en: 'Demo mode: keys for conversation are not set.',
+    AppLang.mr: 'डेमो मोड: संवादासाठी keys सेट नाहीत.',
+  },
+  'voice.confirmQ': {
+    AppLang.hi: 'क्या इसे सेव करें?',
+    AppLang.hiLatn: 'Kya ise save karein?',
+    AppLang.en: 'Save this?',
+    AppLang.mr: 'हे सेव्ह करायचे?',
+  },
+  'voice.sayHaan': {
+    AppLang.hi: 'या बोलकर “हाँ” कहें',
+    AppLang.hiLatn: 'Ya bolkar “haan” kahein',
+    AppLang.en: 'Or just say “haan”',
+    AppLang.mr: 'किंवा बोलून “हो” म्हणा',
+  },
+  'voice.saved': {
+    AppLang.hi: 'सेव हो गया',
+    AppLang.hiLatn: 'Save ho gaya',
+    AppLang.en: 'Saved',
+    AppLang.mr: 'सेव्ह झाले',
+  },
+  'voice.notSaved': {
+    AppLang.hi: 'कुछ सेव नहीं किया',
+    AppLang.hiLatn: 'Kuch save nahi kiya',
+    AppLang.en: 'Nothing was saved',
+    AppLang.mr: 'काहीही सेव्ह केले नाही',
+  },
+  'voice.you': {
+    AppLang.hi: 'आपने कहा',
+    AppLang.hiLatn: 'Aapne kaha',
+    AppLang.en: 'You said',
+    AppLang.mr: 'तुम्ही म्हणालात',
+  },
+  'voice.saathi': {
+    AppLang.hi: 'आरोग्य साथी',
+    AppLang.hiLatn: 'Aarogya-Saathi',
+    AppLang.en: 'Aarogya-Saathi',
+    AppLang.mr: 'आरोग्य साथी',
+  },
+  'emergency.call': {
+    AppLang.hi: '112 पर कॉल करें',
+    AppLang.hiLatn: '112 par call karein',
+    AppLang.en: 'Call 112',
+    AppLang.mr: '112 वर कॉल करा',
+  },
+  'action.step': {
+    AppLang.hi: 'सफ़र में जोड़ें',
+    AppLang.hiLatn: 'Safar mein jodein',
+    AppLang.en: 'Add to journey',
+    AppLang.mr: 'प्रवासात जोडा',
+  },
+  'action.status': {
+    AppLang.hi: 'स्थिति बदलें',
+    AppLang.hiLatn: 'Sthiti badlein',
+    AppLang.en: 'Update status',
+    AppLang.mr: 'स्थिती बदला',
+  },
+  'action.reminder': {
+    AppLang.hi: 'रिमाइंडर लगाएँ',
+    AppLang.hiLatn: 'Reminder lagayein',
+    AppLang.en: 'Set reminder',
+    AppLang.mr: 'रिमाइंडर लावा',
+  },
+  'action.profile': {
+    AppLang.hi: 'प्रोफ़ाइल सुधारें',
+    AppLang.hiLatn: 'Profile sudhaarein',
+    AppLang.en: 'Correct profile',
+    AppLang.mr: 'प्रोफाइल दुरुस्त करा',
+  },
+  'action.due': {
+    AppLang.hi: 'तारीख़',
+    AppLang.hiLatn: 'Tareekh',
+    AppLang.en: 'Date',
+    AppLang.mr: 'तारीख',
+  },
+  'status.postponed': {
+    AppLang.hi: 'आगे बढ़ाया',
+    AppLang.hiLatn: 'Aage badhaya',
+    AppLang.en: 'Postponed',
+    AppLang.mr: 'पुढे ढकलले',
+  },
+  'status.notApplicable': {
+    AppLang.hi: 'लागू नहीं',
+    AppLang.hiLatn: 'Laagu nahi',
+    AppLang.en: 'Not applicable',
+    AppLang.mr: 'लागू नाही',
+  },
 };
 
 String tr(AppLang lang, String key) =>

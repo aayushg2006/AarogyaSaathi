@@ -6,6 +6,22 @@ import httpx
 
 from ..config import Settings
 
+# One pooled client for the whole process: a fresh TLS handshake per call added
+# ~1 s to every query.
+_shared: httpx.AsyncClient | None = None
+
+
+def shared_client() -> httpx.AsyncClient:
+    global _shared
+    if _shared is None or _shared.is_closed:
+        _shared = httpx.AsyncClient(timeout=10, limits=httpx.Limits(max_keepalive_connections=20))
+    return _shared
+
+
+async def close_shared_client() -> None:
+    if _shared is not None and not _shared.is_closed:
+        await _shared.aclose()
+
 
 class SupabaseREST:
     def __init__(self, settings: Settings, user_token: str, client: httpx.AsyncClient | None = None):
@@ -16,12 +32,23 @@ class SupabaseREST:
         }
         self._client = client
 
-    async def select(self, table: str, params: dict[str, str]) -> list[dict]:
-        client = self._client or httpx.AsyncClient(timeout=10)
-        try:
-            resp = await client.get(f"{self._base}/{table}", params=params, headers=self._headers)
-        finally:
-            if self._client is None:
-                await client.aclose()
+    async def _request(self, method: str, table: str, *, params: dict[str, str], json=None, prefer: str | None = None):
+        headers = dict(self._headers)
+        if prefer:
+            headers["Prefer"] = prefer
+        client = self._client or shared_client()
+        resp = await client.request(method, f"{self._base}/{table}", params=params, json=json, headers=headers)
         resp.raise_for_status()
-        return resp.json()
+        return resp.json() if resp.content else []
+
+    async def select(self, table: str, params: dict[str, str]) -> list[dict]:
+        return await self._request("GET", table, params=params)
+
+    async def insert(self, table: str, rows: dict | list[dict]) -> list[dict]:
+        return await self._request("POST", table, params={}, json=rows, prefer="return=representation")
+
+    async def update(self, table: str, params: dict[str, str], values: dict) -> list[dict]:
+        """PATCH rows matching PostgREST filters in `params` (e.g. {"id": "eq.<uuid>"})."""
+        if not params:
+            raise ValueError("refusing an unfiltered update")
+        return await self._request("PATCH", table, params=params, json=values, prefer="return=representation")

@@ -258,3 +258,59 @@ Future<bool> showConfirmSheet(
   );
   return result ?? false;
 }
+
+/// Emergency guidance: sindoor tint, one sentence, a call-112 button.
+/// Never dismissible on the screen where it appears.
+class EmergencyBanner extends StatelessWidget {
+  const EmergencyBanner({
+    super.key,
+    required this.message,
+    required this.callLabel,
+    required this.onCall,
+  });
+
+  final String message;
+  final String callLabel;
+  final VoidCallback onCall;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(AsSpace.lg),
+        decoration: BoxDecoration(
+          color: AsColors.sindoorTint,
+          borderRadius: BorderRadius.circular(AsRadius.md),
+          border: Border.all(color: AsColors.sindoor),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.phone_in_talk, color: AsColors.sindoor),
+                const SizedBox(width: AsSpace.sm),
+                Expanded(
+                  child: Text(
+                    message,
+                    style: t.titleMedium?.copyWith(color: AsColors.ink),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AsSpace.md),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: AsColors.sindoor),
+              onPressed: onCall,
+              icon: const Icon(Icons.call),
+              label: Text(callLabel),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

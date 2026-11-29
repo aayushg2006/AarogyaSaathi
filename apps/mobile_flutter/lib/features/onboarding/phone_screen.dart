@@ -106,7 +106,10 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: AsSpace.md),
                     child: Text('+91', style: t.headlineSmall),
                   ),
-                  prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 0,
+                    minHeight: 0,
+                  ),
                   hintText: tr(lang, 'onb.phone.hint'),
                 ),
                 onSubmitted: (_) => _sendCode(),

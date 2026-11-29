@@ -29,22 +29,22 @@ Each task: one branch, one PR, checks green (see CLAUDE.md), then tick it here w
 - [ ] **T-M6 P0** Journey from confirmed items; `GET /journeys/next` powers the Today "next step" card; mark done with confirmation.
 - [ ] **T-M7 P0** Find: geolocator (permission at point of use, manual area fallback), facility cards with type icon, approx. distance, services, last-verified date, DEMO badge, Call (`tel:`) + Directions (Google Maps URL).
 - [ ] **T-M8 P0** Reminders: confirm sheet (title, date, time in 12h with "subah/dopahar/shaam" in Hindi) → `flutter_local_notifications` + `POST /reminders`. Handle denied permission without claiming success.
-- [ ] **T-M9 P1** Emergency banner component (sindoor), call-112 button, shown whenever the API flags emergency.
+- [x] **T-M9 P1** (EmergencyBanner in voice replies; call 112 via tel:) Emergency banner component (sindoor), call-112 button, shown whenever the API flags emergency.
 - [ ] **T-M10 P1** Accessibility pass: Semantics labels, 56 dp targets, text scale 1.4 layouts, TalkBack walkthrough.
 
 ## Voice (Sarvam)
 - [x] **T-V0 P0** Sarvam STT/TTS request shapes verified against docs.sarvam.ai; `sarvam.py` + tests updated.
-- [ ] **T-V1 P0** Flutter Mode A: `record` to 16 kHz mono WAV (≤30 s, silence trim) → `POST /voice/transcribe` → editable transcript. Works on Android and web.
+- [x] **T-V1 P0** (record WAV on Android + web → /voice/transcribe → editable transcript; spoken 'haan' auto-sends) Flutter Mode A: `record` to 16 kHz mono WAV (≤30 s, silence trim) → `POST /voice/transcribe` → editable transcript. Works on Android and web.
 - [ ] **T-V2 P0** `voice_terms` writer: on prescription review confirm, upsert confirmed medicine/test names; on facility selection, add facility name.
 - [ ] **T-V3 P2** Live partial text via Sarvam realtime WebSocket (only if time).
 - [ ] **T-V4 P1** Demo proof: same utterance with and without `keyterms`; save both transcripts in `docs/demo/`.
-- [ ] **T-V5 P1** `POST /voice/speak`: Sarvam Bulbul v3 in hi/mr/en; app plays with `just_audio`; fallback `flutter_tts`.
+- [x] **T-V5 P1** (/voice/speak Sarvam Bulbul v3 → just_audio via data: URI; flutter_tts fallback) `POST /voice/speak`: Sarvam Bulbul v3 in hi/mr/en; app plays with `just_audio`; fallback `flutter_tts`.
 
 ## Backend
 - [ ] **T-B1 P0** Prescriptions: `POST /prescriptions` (multipart, magic-byte check, ≤5 MB), `POST /{id}/analyze` (Gemini vision, strict JSON schema, Pydantic validation, bounded retry, never infer missing values), `GET` list/detail, `PATCH /{id}/review`.
 - [ ] **T-B2 P0** Journeys: create from confirmed review, steps CRUD (allowed fields only), `GET /journeys/next`.
 - [ ] **T-B3 P0** Reminders CRUD.
-- [ ] **T-B4 P0** Chat: `POST /chat` → emergency screen → Gemini tool calling with allow-listed tools (`search_facilities`, `get_journey`, `get_next_steps`, `get_prescription_items`, `propose_journey_step`, `propose_reminder`) → answer + proposed actions. `POST /actions/{id}/confirm` executes.
+- [x] **T-B4 P0** (/chat: emergency → bare haan/nahi → dose-question guard → Gemini 3.5 flash-lite tools; proposals in pending_actions, confirmed by tap or 'haan'; /actions/{id}/confirm|reject) Chat: `POST /chat` → emergency screen → Gemini tool calling with allow-listed tools (`search_facilities`, `get_journey`, `get_next_steps`, `get_prescription_items`, `propose_journey_step`, `propose_reminder`) → answer + proposed actions. `POST /actions/{id}/confirm` executes.
 - [ ] **T-B5 P1** Rate limiting per user (simple in-memory token bucket) on voice/chat/analyze.
 - [ ] **T-B6 P0** Cross-user RLS test with two test accounts (script in `services/api/tests/integration/`, skipped without env).
 

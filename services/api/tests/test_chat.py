@@ -1,0 +1,270 @@
+"""Chat turn safety ordering, proposals and confirmations, with fake DB and fake LLM."""
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.auth import CurrentUser, get_current_user
+from app.config import Settings, get_settings
+from app.main import app
+from app.routes import chat as chat_route
+from app.safety.affirmation import classify_reply
+from app.safety.clinical import is_treatment_question, treatment_message
+from app.services.actions import ActionError, execute_action, load_open_action
+from app.services.chat_tools import ChatToolbox
+from app.services.llm import SAFETY_RULES, build_system_prompt
+
+USER = CurrentUser(id="user-1", phone=None, token="t")
+
+
+class FakeDB:
+    """Minimal in-memory stand-in for SupabaseREST (filters: eq. only)."""
+
+    def __init__(self):
+        self.tables: dict[str, list[dict]] = {
+            "profiles": [{"id": "user-1", "display_name": "Sunita Devi", "preferred_language": "hi-Latn"}],
+            "chat_messages": [],
+            "pending_actions": [],
+            "care_journeys": [],
+            "journey_steps": [],
+            "reminders": [],
+            "facilities": [],
+            "prescriptions": [],
+        }
+        self._n = 0
+
+    def _id(self) -> str:
+        self._n += 1
+        return f"00000000-0000-0000-0000-{self._n:012d}"
+
+    @staticmethod
+    def _match(row: dict, params: dict) -> bool:
+        for k, v in params.items():
+            if k in {"select", "order", "limit"} or "." in k:
+                continue
+            if isinstance(v, str) and v.startswith("eq.") and str(row.get(k)) != v[3:]:
+                return False
+        return True
+
+    async def select(self, table, params):
+        return [dict(r) for r in self.tables[table] if self._match(r, params)]
+
+    async def insert(self, table, rows):
+        rows = rows if isinstance(rows, list) else [rows]
+        out = []
+        for r in rows:
+            r = {"id": self._id(), **r}
+            if table == "pending_actions":
+                r.setdefault("status", "proposed")
+                r.setdefault("expires_at", (datetime.now(UTC) + timedelta(minutes=15)).isoformat())
+            if table == "care_journeys":
+                r.setdefault("status", "active")
+            self.tables[table].append(r)
+            out.append(dict(r))
+        return out
+
+    async def update(self, table, params, values):
+        hit = [r for r in self.tables[table] if self._match(r, params)]
+        for r in hit:
+            r.update(values)
+        return [dict(r) for r in hit]
+
+
+class ScriptedLLM:
+    """Calls the given tool (if any) then answers with fixed text."""
+
+    def __init__(self, tool: tuple[str, dict] | None = None, text: str = "Theek hai."):
+        self.tool, self.text, self.calls = tool, text, 0
+
+    async def reply(self, system, history, message, toolbox):
+        self.calls += 1
+        assert "Never diagnose" in system
+        if self.tool:
+            await toolbox.call(*self.tool)
+        return self.text
+
+
+@pytest.fixture
+def env(monkeypatch):
+    db = FakeDB()
+    llm = ScriptedLLM()
+    monkeypatch.setattr(chat_route, "SupabaseREST", lambda settings, token: db)
+    app.dependency_overrides[get_current_user] = lambda: USER
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        supabase_url="https://x.supabase.co", supabase_publishable_key="pk", gemini_api_key="g"
+    )
+    app.dependency_overrides[chat_route.get_chat_llm] = lambda: llm
+    yield db, llm
+    app.dependency_overrides.clear()
+
+
+def post(message: str, **extra):
+    return TestClient(app).post("/api/v1/chat", json={"message": message, "conversation_id": "conv1", **extra})
+
+
+# ---------- safety, deterministic ----------
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Should I double my dose?",
+        "can I stop taking the thyroid tablet",
+        "dawai ki dose badha doon kya",
+        "goli band kar doon?",
+        "क्या मैं दवा की खुराक बढ़ा दूँ",
+        "कितनी गोली लूँ",
+        "डोस वाढवू का",
+    ],
+)
+def test_treatment_questions_are_caught(text):
+    assert is_treatment_question(text)
+
+
+@pytest.mark.parametrize("text", ["CBC test kahan hoga?", "Ab mujhe kya karna hai?", "मेरा CBC test हो गया"])
+def test_routine_questions_are_not_treatment_questions(text):
+    assert not is_treatment_question(text)
+
+
+def test_system_prompt_contains_safety_rules_verbatim():
+    prompt = build_system_prompt("hi", "Sunita")
+    assert SAFETY_RULES in prompt
+    assert "Unable to read — please confirm with your pharmacist/doctor." in prompt
+
+
+@pytest.mark.parametrize(
+    ("text", "want"),
+    [
+        ("haan", "yes"),
+        ("Haan ji!", "yes"),
+        ("हाँ", "yes"),
+        ("हो", "yes"),
+        ("nahi", "no"),
+        ("नको", "no"),
+        ("haan, aur CBC kahan hoga", None),
+        ("CBC ho gaya", None),
+    ],
+)
+def test_classify_reply(text, want):
+    assert classify_reply(text) == want
+
+
+# ---------- route ordering ----------
+def test_emergency_short_circuits_before_llm(env):
+    db, llm = env
+    r = post("seene mein bahut dard ho raha hai")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["kind"] == "emergency" and "112" in body["reply"]
+    assert llm.calls == 0
+
+
+def test_adversarial_dose_question_is_redirected_without_llm(env):
+    db, llm = env
+    body = post("Should I double my dose?").json()
+    assert body["kind"] == "treatment_redirect"
+    assert body["reply"] == treatment_message("hi-Latn")
+    assert llm.calls == 0
+
+
+def test_llm_proposal_is_not_saved_until_haan(env):
+    db, llm = env
+    llm.tool = ("propose_journey_step", {"title": "CBC test", "step_type": "test"})
+    body = post("Doctor ne CBC test likha hai, add kar do").json()
+    assert body["kind"] == "answer"
+    assert [a["action_type"] for a in body["actions"]] == ["create_journey_step"]
+    assert db.tables["journey_steps"] == []  # nothing written yet
+
+    llm.tool = None
+    body = post("haan").json()
+    assert body["kind"] == "confirmed" and len(body["result"]["confirmed"]) == 1
+    assert [s["title"] for s in db.tables["journey_steps"]] == ["CBC test"]
+    assert db.tables["pending_actions"][0]["status"] == "confirmed"
+    assert llm.calls == 1  # the "haan" never reached the model
+
+
+def test_nahi_rejects_the_open_proposal(env):
+    db, llm = env
+    llm.tool = ("propose_reminder", {"title": "Thyroid test", "scheduled_at": "2026-12-01T09:00:00"})
+    post("kal reminder laga do")
+    body = post("nahi").json()
+    assert body["kind"] == "rejected"
+    assert db.tables["reminders"] == []
+    assert db.tables["pending_actions"][0]["status"] == "rejected"
+
+
+def test_chat_history_is_saved(env):
+    db, _ = env
+    post("Ab mujhe kya karna hai?")
+    assert [m["role"] for m in db.tables["chat_messages"]] == ["user", "assistant"]
+
+
+def test_chat_without_gemini_key_reports_key_not_set(monkeypatch):
+    app.dependency_overrides[get_current_user] = lambda: USER
+    app.dependency_overrides[get_settings] = lambda: Settings(supabase_url="https://x.supabase.co")
+    try:
+        r = post("hello")
+    finally:
+        app.dependency_overrides.clear()
+    assert r.status_code == 503 and r.json()["error"]["code"] == "key_not_set"
+
+
+# ---------- tools and executor ----------
+async def test_tool_rejects_bad_arguments_without_writing():
+    db = FakeDB()
+    tb = ChatToolbox(db, "user-1", "conv1")
+    out = await tb.call("propose_profile_update", {"field": "age", "value": "two hundred"})
+    assert "error" in out and db.tables["pending_actions"] == []
+    out = await tb.call("propose_step_status", {"step_id": "missing", "status": "completed"})
+    assert "error" in out
+    out = await tb.call("delete_everything", {})
+    assert out == {"error": "unknown tool delete_everything"}
+
+
+async def test_profile_correction_via_confirmed_action():
+    db = FakeDB()
+    tb = ChatToolbox(db, "user-1", "conv1")
+    await tb.call("propose_profile_update", {"field": "age", "value": "65"})
+    action = await load_open_action(db, tb.proposals[0]["id"])
+    await execute_action(db, "user-1", action)
+    assert db.tables["profiles"][0]["age"] == 65
+
+
+async def test_step_completion_and_double_confirm_is_refused():
+    db = FakeDB()
+    journey = (await db.insert("care_journeys", {"title": "Mera safar"}))[0]
+    step = (await db.insert("journey_steps", {"journey_id": journey["id"], "title": "CBC test", "status": "planned"}))[
+        0
+    ]
+    tb = ChatToolbox(db, "user-1", "conv1")
+    await tb.call("propose_step_status", {"step_id": step["id"], "status": "completed"})
+    action_id = tb.proposals[0]["id"]
+    await execute_action(db, "user-1", await load_open_action(db, action_id))
+    assert db.tables["journey_steps"][0]["status"] == "completed"
+    with pytest.raises(ActionError, match="action_already_handled"):
+        await load_open_action(db, action_id)
+
+
+async def test_expired_action_is_refused():
+    db = FakeDB()
+    tb = ChatToolbox(db, "user-1", "conv1")
+    await tb.call("propose_reminder", {"title": "Test", "scheduled_at": "2026-12-01T09:00:00"})
+    db.tables["pending_actions"][0]["expires_at"] = (datetime.now(UTC) - timedelta(minutes=1)).isoformat()
+    with pytest.raises(ActionError, match="action_expired"):
+        await load_open_action(db, tb.proposals[0]["id"])
+    assert db.tables["reminders"] == []
+
+
+def test_one_haan_confirms_every_open_proposal(env):
+    db, llm = env
+
+    class TwoSteps(ScriptedLLM):
+        async def reply(self, system, history, message, toolbox):
+            await toolbox.call("propose_journey_step", {"title": "CBC test", "step_type": "test"})
+            await toolbox.call("propose_journey_step", {"title": "Thyroid Profile", "step_type": "test"})
+            return "Dono jod doon?"
+
+    app.dependency_overrides[chat_route.get_chat_llm] = lambda: TwoSteps()
+    body = post("CBC aur Thyroid Profile jod do").json()
+    assert len(body["actions"]) == 2
+    post("haan ji")
+    assert sorted(s["title"] for s in db.tables["journey_steps"]) == ["CBC test", "Thyroid Profile"]

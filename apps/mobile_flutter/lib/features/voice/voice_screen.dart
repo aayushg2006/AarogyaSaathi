@@ -1,19 +1,39 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:go_router/go_router.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:record/record.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/theme/colors.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/api_client.dart';
+import '../../core/audio_bytes.dart';
+import '../../core/config.dart';
 import '../../core/strings.dart';
+import '../../core/widgets/widgets.dart';
+import 'voice_api.dart';
 
-enum VoicePhase { idle, listening, transcribing, review }
+enum VoicePhase { idle, listening, transcribing, review, thinking }
 
-/// Full-screen voice turn: speak -> see transcript -> edit -> send.
-/// The transcript is ALWAYS shown and editable before anything is saved (PRD 5.5).
-///
-/// TODO(T-V1): record 16 kHz mono WAV with `record` (AudioEncoder.wav, sampleRate 16000, numChannels 1),
-///   POST /api/v1/voice/transcribe (Mode A). Show provider badge when is_fallback.
-/// TODO(T-V3): Mode B — GET /api/v1/voice/session, stream PCM16 to Wispr Flow client WebSocket.
+enum ActionState { open, saved, rejected }
+
+/// One exchange shown as cards (not chat bubbles): what you said, then the reply.
+class _Exchange {
+  _Exchange(this.userText);
+  final String userText;
+  ChatReply? reply;
+  ActionState actionState = ActionState.open;
+}
+
+/// Full-screen voice turn: speak -> see transcript -> correct -> send -> hear reply.
+/// The transcript is ALWAYS shown and editable before anything is sent.
+/// Proposed changes are saved only after a tap on "Haan, save karein" or a spoken "haan".
 class VoiceScreen extends ConsumerStatefulWidget {
   const VoiceScreen({super.key});
 
@@ -22,68 +42,279 @@ class VoiceScreen extends ConsumerStatefulWidget {
 }
 
 class _VoiceScreenState extends ConsumerState<VoiceScreen> {
-  VoicePhase _phase = VoicePhase.idle;
+  static const _maxClip = Duration(seconds: 30); // Sarvam REST limit
+
+  final _recorder = AudioRecorder();
+  final _player = AudioPlayer();
+  final _tts = FlutterTts();
   final _text = TextEditingController();
+  final _scroll = ScrollController();
+  final _conversationId = newConversationId();
+  final _exchanges = <_Exchange>[];
+
+  VoicePhase _phase = VoicePhase.idle;
+  String? _errorKey;
+  Timer? _clipTimer;
 
   @override
   void dispose() {
+    _clipTimer?.cancel();
+    _recorder.dispose();
+    _player.dispose();
+    _tts.stop();
     _text.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
-  void _toggle() {
+  VoiceApi get _api => ref.read(voiceApiProvider);
+  AppLang get _lang => ref.read(langProvider);
+
+  void _fail(String key) {
+    if (!mounted) return;
     setState(() {
-      _phase = switch (_phase) {
-        VoicePhase.idle || VoicePhase.review => VoicePhase.listening,
-        VoicePhase.listening => VoicePhase.review,
-        VoicePhase.transcribing => VoicePhase.transcribing,
-      };
-      if (_phase == VoicePhase.review && _text.text.isEmpty) {
-        _text.text =
-            'Thyroid Profile kahan karwa sakti hoon?'; // placeholder until T-V1
+      _errorKey = key;
+      _phase = _text.text.trim().isEmpty ? VoicePhase.idle : VoicePhase.review;
+    });
+  }
+
+  String _errorKeyFor(Object e) {
+    final code = apiErrorCode(e);
+    if (code == 'key_not_set') return 'voice.keyNotSet';
+    if (e is DioException && e.response == null) return 'voice.err.network';
+    return 'voice.err.heard';
+  }
+
+  // ---------- recording ----------
+  Future<void> _toggleMic() async {
+    if (_phase == VoicePhase.listening) return _stopAndTranscribe();
+    if (_phase == VoicePhase.transcribing || _phase == VoicePhase.thinking) {
+      return;
+    }
+    await _player.stop();
+    await _tts.stop();
+    if (!await _recorder.hasPermission()) return _fail('voice.err.mic');
+    await _recorder.start(
+      const RecordConfig(
+        encoder: AudioEncoder.wav,
+        sampleRate: 16000,
+        numChannels: 1,
+        noiseSuppress: true,
+      ),
+      path: await newRecordingPath(),
+    );
+    _clipTimer = Timer(_maxClip, _stopAndTranscribe);
+    setState(() {
+      _phase = VoicePhase.listening;
+      _errorKey = null;
+    });
+  }
+
+  Future<void> _stopAndTranscribe() async {
+    _clipTimer?.cancel();
+    if (_phase != VoicePhase.listening) return;
+    setState(() => _phase = VoicePhase.transcribing);
+    try {
+      final path = await _recorder.stop();
+      if (path == null) return _fail('voice.err.heard');
+      final Uint8List wav = await readRecording(path);
+      final t = await _api.transcribe(
+        wav,
+        language: _lang.code,
+        conversationId: _conversationId,
+      );
+      if (!mounted) return;
+      if (t.text.trim().isEmpty) return _fail('voice.err.heard');
+      _text.text = t.text.trim();
+      setState(() => _phase = VoicePhase.review);
+      // A bare "haan"/"nahi" answers the open proposal straight away.
+      if (_hasOpenProposal && _isShortAnswer(t.text)) await _send();
+    } catch (e) {
+      _fail(_errorKeyFor(e));
+    }
+  }
+
+  bool get _hasOpenProposal =>
+      _exchanges.isNotEmpty &&
+      (_exchanges.last.reply?.actions.isNotEmpty ?? false) &&
+      _exchanges.last.actionState == ActionState.open;
+
+  bool _isShortAnswer(String text) =>
+      text.trim().split(RegExp(r'\s+')).length <= 3;
+
+  // ---------- conversation ----------
+  Future<void> _send() async {
+    final message = _text.text.trim();
+    if (message.isEmpty || _phase == VoicePhase.thinking) return;
+    final ex = _Exchange(message);
+    setState(() {
+      _exchanges.add(ex);
+      _text.clear();
+      _phase = VoicePhase.thinking;
+      _errorKey = null;
+    });
+    _scrollToEnd();
+    try {
+      final reply = await _api.chat(
+        message,
+        conversationId: _conversationId,
+        language: _lang.code,
+      );
+      if (!mounted) return;
+      setState(() {
+        ex.reply = reply;
+        _markPreviousProposal(reply.kind);
+        _phase = VoicePhase.idle;
+      });
+      _scrollToEnd();
+      unawaited(_speak(reply.text, reply.language));
+    } catch (e) {
+      setState(() => _exchanges.remove(ex));
+      _text.text = message;
+      _fail(_errorKeyFor(e));
+    }
+  }
+
+  void _markPreviousProposal(String kind) {
+    if (kind != 'confirmed' && kind != 'rejected') return;
+    for (final ex in _exchanges.reversed.skip(1)) {
+      if ((ex.reply?.actions.isNotEmpty ?? false) &&
+          ex.actionState == ActionState.open) {
+        ex.actionState = kind == 'confirmed'
+            ? ActionState.saved
+            : ActionState.rejected;
+      }
+    }
+  }
+
+  Future<void> _answerByTap(_Exchange ex, bool yes) async {
+    try {
+      for (final a in ex.reply!.actions) {
+        yes ? await _api.confirm(a.id) : await _api.reject(a.id);
+      }
+      if (mounted) {
+        setState(
+          () => ex.actionState = yes ? ActionState.saved : ActionState.rejected,
+        );
+      }
+    } catch (e) {
+      _fail(_errorKeyFor(e));
+    }
+  }
+
+  // ---------- speech out ----------
+  Future<void> _speak(String text, String language) async {
+    try {
+      final wav = await _api.speak(text, language);
+      await _player.setAudioSource(
+        AudioSource.uri(Uri.dataFromBytes(wav, mimeType: 'audio/wav')),
+      );
+      await _player.play();
+    } catch (_) {
+      // On-device voice as a fallback; the text is always on screen anyway.
+      try {
+        await _tts.setLanguage(switch (language) {
+          'mr' => 'mr-IN',
+          'en' => 'en-IN',
+          _ => 'hi-IN',
+        });
+        await _tts.speak(text);
+      } catch (_) {}
+    }
+  }
+
+  void _scrollToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
       }
     });
   }
 
+  // ---------- UI ----------
   @override
   Widget build(BuildContext context) {
     final lang = ref.watch(langProvider);
     final t = Theme.of(context).textTheme;
     final listening = _phase == VoicePhase.listening;
+    final busy =
+        _phase == VoicePhase.transcribing || _phase == VoicePhase.thinking;
 
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: 'Close',
           icon: const Icon(Icons.close),
           onPressed: () => context.pop(),
         ),
         title: Text(lang.nativeName, style: t.labelMedium),
       ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AsSpace.page),
-          child: Column(
-            children: [
-              const Spacer(),
-              Text(
-                listening
-                    ? tr(lang, 'mic.listening')
-                    : tr(lang, 'mic.ask.example'),
-                style: t.headlineSmall?.copyWith(
-                  color: listening ? AsColors.ink : AsColors.inkSoft,
+        child: Column(
+          children: [
+            if (!AppConfig.hasSupabase)
+              Padding(
+                padding: const EdgeInsets.all(AsSpace.page),
+                child: Text(
+                  tr(lang, 'voice.keyNotSet'),
+                  style: t.bodyMedium?.copyWith(color: AsColors.mitti),
                 ),
-                textAlign: TextAlign.center,
               ),
-              const SizedBox(height: AsSpace.xxl),
-              Semantics(
+            Expanded(
+              child: _exchanges.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AsSpace.page),
+                        child: Text(
+                          tr(lang, 'mic.ask.example'),
+                          style: t.headlineSmall?.copyWith(
+                            color: AsColors.inkSoft,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      controller: _scroll,
+                      padding: const EdgeInsets.all(AsSpace.page),
+                      itemCount: _exchanges.length,
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: AsSpace.lg),
+                      itemBuilder: (_, i) => _ExchangeView(
+                        exchange: _exchanges[i],
+                        lang: lang,
+                        onReplay: (r) => _speak(r.text, r.language),
+                        onAnswer: (yes) => _answerByTap(_exchanges[i], yes),
+                      ),
+                    ),
+            ),
+            _Composer(
+              lang: lang,
+              phase: _phase,
+              controller: _text,
+              errorKey: _errorKey,
+              onSend: busy || listening ? null : _send,
+            ),
+            Padding(
+              padding: const EdgeInsets.only(
+                bottom: AsSpace.lg,
+                top: AsSpace.sm,
+              ),
+              child: Semantics(
                 button: true,
                 label: listening ? 'Stop recording' : 'Start recording',
                 child: GestureDetector(
-                  onTap: _toggle,
+                  onTap: busy ? null : _toggleMic,
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
-                    width: listening ? 120 : 104,
-                    height: listening ? 120 : 104,
+                    width: listening ? AsSize.micButton + 16 : AsSize.micButton,
+                    height: listening
+                        ? AsSize.micButton + 16
+                        : AsSize.micButton,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: listening ? AsColors.haldi : AsColors.neel,
@@ -91,38 +322,318 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
                         color: listening
                             ? AsColors.haldiTint
                             : AsColors.neelTint,
-                        width: 8,
+                        width: 6,
                       ),
                     ),
-                    child: Icon(
-                      listening ? Icons.stop_rounded : Icons.mic_none_rounded,
-                      size: 48,
-                      color: Colors.white,
-                    ),
+                    child: busy
+                        ? const Padding(
+                            padding: EdgeInsets.all(AsSpace.xl),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 3,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Icon(
+                            listening
+                                ? Icons.stop_rounded
+                                : Icons.mic_none_rounded,
+                            size: 36,
+                            color: Colors.white,
+                          ),
                   ),
                 ),
               ),
-              const Spacer(),
-              if (_phase == VoicePhase.review) ...[
-                TextField(
-                  controller: _text,
-                  minLines: 1,
-                  maxLines: 4,
-                  style: t.bodyLarge,
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.edit_outlined),
-                  ),
-                ),
-                const SizedBox(height: AsSpace.md),
-                FilledButton(
-                  onPressed: () {}, // TODO(T-C1): POST /api/v1/chat
-                  child: const Text('Send'),
-                ),
-              ],
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+class _Composer extends StatelessWidget {
+  const _Composer({
+    required this.lang,
+    required this.phase,
+    required this.controller,
+    required this.errorKey,
+    required this.onSend,
+  });
+
+  final AppLang lang;
+  final VoicePhase phase;
+  final TextEditingController controller;
+  final String? errorKey;
+  final VoidCallback? onSend;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final status = switch (phase) {
+      VoicePhase.listening => tr(lang, 'mic.listening'),
+      VoicePhase.transcribing => tr(lang, 'voice.transcribing'),
+      VoicePhase.thinking => tr(lang, 'voice.thinking'),
+      _ => null,
+    };
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AsSpace.page,
+        AsSpace.md,
+        AsSpace.page,
+        0,
+      ),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AsColors.line)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (status != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AsSpace.sm),
+              child: Text(
+                status,
+                style: t.bodyMedium?.copyWith(color: AsColors.inkSoft),
+              ),
+            ),
+          if (errorKey != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AsSpace.sm),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.error_outline,
+                    color: AsColors.mitti,
+                    size: 20,
+                  ),
+                  const SizedBox(width: AsSpace.sm),
+                  Expanded(
+                    child: Text(
+                      tr(lang, errorKey!),
+                      style: t.bodyMedium?.copyWith(color: AsColors.mitti),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  minLines: 1,
+                  maxLines: 4,
+                  style: t.bodyLarge,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => onSend?.call(),
+                  decoration: InputDecoration(
+                    hintText: tr(
+                      lang,
+                      phase == VoicePhase.review
+                          ? 'voice.editHint'
+                          : 'voice.typeHint',
+                    ),
+                    prefixIcon: const Icon(Icons.edit_outlined),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AsSpace.sm),
+              // The theme's buttons are full-width (Size.fromHeight); inside a Row
+              // that is infinite, so give this one a finite minimum size.
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(AsSize.minTap * 1.6, AsSize.minTap),
+                ),
+                onPressed: onSend,
+                child: Text(tr(lang, 'voice.send')),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ExchangeView extends StatelessWidget {
+  const _ExchangeView({
+    required this.exchange,
+    required this.lang,
+    required this.onReplay,
+    required this.onAnswer,
+  });
+
+  final _Exchange exchange;
+  final AppLang lang;
+  final void Function(ChatReply) onReplay;
+  final void Function(bool yes) onAnswer;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final reply = exchange.reply;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          tr(lang, 'voice.you'),
+          style: t.labelSmall?.copyWith(color: AsColors.inkSoft),
+        ),
+        const SizedBox(height: AsSpace.xs),
+        Text(exchange.userText, style: t.bodyLarge),
+        const SizedBox(height: AsSpace.md),
+        if (reply == null)
+          const LinearProgressIndicator(minHeight: 2)
+        else if (reply.kind == 'emergency')
+          EmergencyBanner(
+            message: reply.text,
+            callLabel: tr(lang, 'emergency.call'),
+            onCall: () => launchUrl(Uri(scheme: 'tel', path: '112')),
+          )
+        else
+          PaperCard(
+            accent: reply.kind == 'treatment_redirect' ? AsColors.mitti : null,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        tr(lang, 'voice.saathi'),
+                        style: t.labelSmall?.copyWith(color: AsColors.inkSoft),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: tr(lang, 'voice.replay'),
+                      icon: const Icon(
+                        Icons.volume_up_outlined,
+                        color: AsColors.mor,
+                      ),
+                      onPressed: () => onReplay(reply),
+                    ),
+                  ],
+                ),
+                Text(reply.text, style: t.bodyLarge),
+                if (reply.actions.isNotEmpty) ...[
+                  const SizedBox(height: AsSpace.md),
+                  for (final a in reply.actions)
+                    _ActionRow(action: a, lang: lang),
+                  const SizedBox(height: AsSpace.sm),
+                  switch (exchange.actionState) {
+                    ActionState.open => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        FilledButton(
+                          onPressed: () => onAnswer(true),
+                          child: Text(tr(lang, 'confirm.yes')),
+                        ),
+                        const SizedBox(height: AsSpace.sm),
+                        OutlinedButton(
+                          onPressed: () => onAnswer(false),
+                          child: Text(tr(lang, 'confirm.no')),
+                        ),
+                        const SizedBox(height: AsSpace.xs),
+                        Text(
+                          tr(lang, 'voice.sayHaan'),
+                          style: t.bodySmall,
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                    ActionState.saved => _Outcome(
+                      icon: Icons.check_circle,
+                      color: AsColors.neem,
+                      text: tr(lang, 'voice.saved'),
+                    ),
+                    ActionState.rejected => _Outcome(
+                      icon: Icons.cancel_outlined,
+                      color: AsColors.inkSoft,
+                      text: tr(lang, 'voice.notSaved'),
+                    ),
+                  },
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({required this.action, required this.lang});
+
+  final ProposedAction action;
+  final AppLang lang;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = action.payload;
+    final (labelKey, value) = switch (action.type) {
+      'create_journey_step' => (
+        'action.step',
+        [p['title'], p['due_date']].whereType<String>().join(' · '),
+      ),
+      'update_step_status' => (
+        'action.status',
+        '${p['step_title']} → ${tr(lang, _statusKey(p['status'] as String?))}'
+            '${p['new_due_date'] != null ? ' · ${p['new_due_date']}' : ''}',
+      ),
+      'create_reminder' => (
+        'action.reminder',
+        '${p['title']} · ${(p['scheduled_at'] as String).replaceFirst('T', ' ')}',
+      ),
+      'update_profile' => ('action.profile', '${p['field']}: ${p['value']}'),
+      _ => ('confirm.title', action.type),
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AsSpace.sm),
+      child: Container(
+        padding: const EdgeInsets.all(AsSpace.md),
+        decoration: BoxDecoration(
+          color: AsColors.sunken,
+          borderRadius: BorderRadius.circular(AsRadius.sm),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              tr(lang, labelKey),
+              style: t.labelSmall?.copyWith(color: AsColors.inkSoft),
+            ),
+            Text(value, style: t.titleMedium),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _statusKey(String? s) => switch (s) {
+    'completed' => 'status.done',
+    'postponed' => 'status.postponed',
+    'not_applicable' => 'status.notApplicable',
+    _ => 'status.pending',
+  };
+}
+
+class _Outcome extends StatelessWidget {
+  const _Outcome({required this.icon, required this.color, required this.text});
+
+  final IconData icon;
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(icon, color: color),
+      const SizedBox(width: AsSpace.sm),
+      Text(
+        text,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(color: color),
+      ),
+    ],
+  );
 }

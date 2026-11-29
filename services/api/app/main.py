@@ -1,5 +1,6 @@
 import logging
 import uuid
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -7,12 +8,21 @@ from fastapi.responses import JSONResponse
 
 from . import __version__
 from .config import get_settings
-from .routes import facilities, health, voice
+from .routes import actions, chat, facilities, health, voice
+from .services.supabase_rest import close_shared_client
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 settings = get_settings()
-app = FastAPI(title="Aarogya-Saathi API", version=__version__)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    yield
+    await close_shared_client()
+
+
+app = FastAPI(title="Aarogya-Saathi API", version=__version__, lifespan=lifespan)
 
 if settings.cors_origins:
     app.add_middleware(
@@ -51,4 +61,6 @@ async def http_error(request: Request, exc: HTTPException):
 app.include_router(health.router)
 app.include_router(voice.router)
 app.include_router(facilities.router)
-# TODO(Claude Code, see docs/TASKS.md): prescriptions, journeys, reminders, chat, actions, speak
+app.include_router(chat.router)
+app.include_router(actions.router)
+# TODO(Claude Code, see docs/TASKS.md): prescriptions, journeys, reminders
