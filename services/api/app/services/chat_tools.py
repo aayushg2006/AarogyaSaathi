@@ -181,7 +181,7 @@ class ChatToolbox:
             "prescriptions",
             {
                 "select": "id,created_at,status,"
-                "prescription_items(field_key,extracted_text,user_confirmed_text,field_status)",
+                "explanation,prescription_items(item_group,item_index,field_key,extracted_text,user_confirmed_text,field_status)",
                 "order": "created_at.desc",
                 "limit": "3",
             },

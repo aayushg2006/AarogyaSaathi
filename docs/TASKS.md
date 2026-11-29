@@ -8,7 +8,7 @@ Each task: one branch, one PR, checks green (see CLAUDE.md), then tick it here w
 - [x] H-2 Supabase project (free) created. Enable Phone auth **without Twilio**: httpSMS app on the team phone sends OTPs via a Send-SMS hook; add test numbers + fixed OTPs valid until 15 Dec 2026. Secrets `HTTPSMS_API_KEY`, `HTTPSMS_FROM` in Edge Function secrets.
 - [x] H-3 Sarvam and Gemini keys in `services/api/.env` (Gemini free tier: fictional data only).
 - [ ] H-4 Live link on free hosting: static host for the web build + free container host for the API (check free-tier limits first).
-- [ ] H-5 Collect ~10 **fictional** prescription images (2 deliberately blurry) into `docs/samples/` (never real patients).
+- [x] H-5 (generated: docs/samples/rx_clear_fictional.jpg, rx_blurry_fictional.jpg) Collect ~10 **fictional** prescription images (2 deliberately blurry) into `docs/samples/` (never real patients).
 
 ## Done in boilerplate
 - [x] B-0 FastAPI skeleton: settings, Supabase JWT verification (JWKS + legacy HS256), stable error shape, request IDs.
@@ -25,7 +25,7 @@ Each task: one branch, one PR, checks green (see CLAUDE.md), then tick it here w
 - [ ] **T-M2 P1** Bundle Mukta + Tiro Devanagari Hindi under `assets/fonts`, disable runtime font fetching.
 - [ ] **T-M3 P1** Move `core/strings.dart` to `.arb` + gen-l10n (en, hi, mr; Hinglish as a custom table).
 - [x] **T-M4 P0** (done: language → phone OTP via Send-SMS hook + httpSMS → profile with confirm sheet; real number and test number both sign in on device) Onboarding: language picker (big tiles in native script) → phone OTP (supabase_flutter) → name (voice or text). Router redirect when signed out. Accept: test number signs in on device.
-- [ ] **T-M5 P0** Prescription flow: camera/gallery → crop/preview → compress (~1600 px, <1 MB) → upload to `prescription-images/{uid}/{id}.jpg` → `POST /prescriptions/{id}/analyze` → review screen: image on top, fields below, each with status chip; confirm / edit / mark unclear. Accept: blurry sample shows "Unable to read".
+- [x] **T-M5 P0** (camera/gallery/PDF → upload+read → review: ✓/edit/flag per field, unclear shows fixed message, bulk 'baaki sab sahi' via confirm sheet, explanation labelled + spoken) Prescription flow: camera/gallery → crop/preview → compress (~1600 px, <1 MB) → upload to `prescription-images/{uid}/{id}.jpg` → `POST /prescriptions/{id}/analyze` → review screen: image on top, fields below, each with status chip; confirm / edit / mark unclear. Accept: blurry sample shows "Unable to read".
 - [ ] **T-M6 P0** Journey from confirmed items; `GET /journeys/next` powers the Today "next step" card; mark done with confirmation.
 - [ ] **T-M7 P0** Find: geolocator (permission at point of use, manual area fallback), facility cards with type icon, approx. distance, services, last-verified date, DEMO badge, Call (`tel:`) + Directions (Google Maps URL).
 - [ ] **T-M8 P0** Reminders: confirm sheet (title, date, time in 12h with "subah/dopahar/shaam" in Hindi) → `flutter_local_notifications` + `POST /reminders`. Handle denied permission without claiming success.
@@ -35,13 +35,13 @@ Each task: one branch, one PR, checks green (see CLAUDE.md), then tick it here w
 ## Voice (Sarvam)
 - [x] **T-V0 P0** Sarvam STT/TTS request shapes verified against docs.sarvam.ai; `sarvam.py` + tests updated.
 - [x] **T-V1 P0** (record WAV on Android + web → /voice/transcribe → editable transcript; spoken 'haan' auto-sends) Flutter Mode A: `record` to 16 kHz mono WAV (≤30 s, silence trim) → `POST /voice/transcribe` → editable transcript. Works on Android and web.
-- [ ] **T-V2 P0** `voice_terms` writer: on prescription review confirm, upsert confirmed medicine/test names; on facility selection, add facility name.
+- [x] **T-V2 P0** (confirmed medicine/test names upserted to voice_terms on finalize → Sarvam keyterms) `voice_terms` writer: on prescription review confirm, upsert confirmed medicine/test names; on facility selection, add facility name.
 - [ ] **T-V3 P2** Live partial text via Sarvam realtime WebSocket (only if time).
 - [ ] **T-V4 P1** Demo proof: same utterance with and without `keyterms`; save both transcripts in `docs/demo/`.
 - [x] **T-V5 P1** (/voice/speak Sarvam Bulbul v3 → just_audio via data: URI; flutter_tts fallback) `POST /voice/speak`: Sarvam Bulbul v3 in hi/mr/en; app plays with `just_audio`; fallback `flutter_tts`.
 
 ## Backend
-- [ ] **T-B1 P0** Prescriptions: `POST /prescriptions` (multipart, magic-byte check, ≤5 MB), `POST /{id}/analyze` (Gemini vision, strict JSON schema, Pydantic validation, bounded retry, never infer missing values), `GET` list/detail, `PATCH /{id}/review`.
+- [x] **T-B1 P0** (magic-byte check, ≤5 MB, storage with user JWT, Gemini 3.5 flash-lite vision + hydrogen fallback, lean JSON schema, server-decided statuses, review/finalize → voice_terms + journey proposals) Prescriptions: `POST /prescriptions` (multipart, magic-byte check, ≤5 MB), `POST /{id}/analyze` (Gemini vision, strict JSON schema, Pydantic validation, bounded retry, never infer missing values), `GET` list/detail, `PATCH /{id}/review`.
 - [ ] **T-B2 P0** Journeys: create from confirmed review, steps CRUD (allowed fields only), `GET /journeys/next`.
 - [ ] **T-B3 P0** Reminders CRUD.
 - [x] **T-B4 P0** (/chat: emergency → bare haan/nahi → dose-question guard → Gemini 3.5 flash-lite tools; proposals in pending_actions, confirmed by tap or 'haan'; /actions/{id}/confirm|reject) Chat: `POST /chat` → emergency screen → Gemini tool calling with allow-listed tools (`search_facilities`, `get_journey`, `get_next_steps`, `get_prescription_items`, `propose_journey_step`, `propose_reminder`) → answer + proposed actions. `POST /actions/{id}/confirm` executes.

@@ -47,6 +47,17 @@ class SupabaseREST:
     async def insert(self, table: str, rows: dict | list[dict]) -> list[dict]:
         return await self._request("POST", table, params={}, json=rows, prefer="return=representation")
 
+    async def upsert(self, table: str, rows: list[dict], on_conflict: str) -> list[dict]:
+        """Insert, ignoring rows that hit the unique constraint `on_conflict`."""
+        return await self._request(
+            "POST", table, params={"on_conflict": on_conflict}, json=rows, prefer="resolution=ignore-duplicates"
+        )
+
+    async def delete(self, table: str, params: dict[str, str]) -> list[dict]:
+        if not params:
+            raise ValueError("refusing an unfiltered delete")
+        return await self._request("DELETE", table, params=params)
+
     async def update(self, table: str, params: dict[str, str], values: dict) -> list[dict]:
         """PATCH rows matching PostgREST filters in `params` (e.g. {"id": "eq.<uuid>"})."""
         if not params:

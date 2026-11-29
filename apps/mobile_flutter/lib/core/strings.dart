@@ -488,6 +488,290 @@ const _s = <String, Map<AppLang, String>>{
     AppLang.en: 'Not applicable',
     AppLang.mr: 'लागू नाही',
   },
+  'rx.add': {
+    AppLang.hi: 'नया पर्चा जोड़ें',
+    AppLang.hiLatn: 'Naya parcha jodein',
+    AppLang.en: 'Add a prescription',
+    AppLang.mr: 'नवीन चिठ्ठी जोडा',
+  },
+  'rx.camera': {
+    AppLang.hi: 'फ़ोटो लें',
+    AppLang.hiLatn: 'Photo lein',
+    AppLang.en: 'Take a photo',
+    AppLang.mr: 'फोटो काढा',
+  },
+  'rx.gallery': {
+    AppLang.hi: 'गैलरी से चुनें',
+    AppLang.hiLatn: 'Gallery se chunein',
+    AppLang.en: 'Choose from gallery',
+    AppLang.mr: 'गॅलरीतून निवडा',
+  },
+  'rx.pdf': {
+    AppLang.hi: 'PDF चुनें',
+    AppLang.hiLatn: 'PDF chunein',
+    AppLang.en: 'Choose a PDF',
+    AppLang.mr: 'PDF निवडा',
+  },
+  'rx.reading': {
+    AppLang.hi: 'पर्चा पढ़ रहे हैं…',
+    AppLang.hiLatn: 'Parcha padh rahe hain…',
+    AppLang.en: 'Reading the prescription…',
+    AppLang.mr: 'चिठ्ठी वाचत आहोत…',
+  },
+  'rx.reviewTitle': {
+    AppLang.hi: 'पर्चा जाँचें',
+    AppLang.hiLatn: 'Parcha jaanchein',
+    AppLang.en: 'Check the prescription',
+    AppLang.mr: 'चिठ्ठी तपासा',
+  },
+  'rx.reviewHint': {
+    AppLang.hi: 'हर चीज़ अपने पर्चे से मिलाएँ। जो सही है उस पर ✓ दबाएँ।',
+    AppLang.hiLatn:
+        'Har cheez apne parche se milaayein. Jo sahi hai us par ✓ dabaayein.',
+    AppLang.en:
+        'Match each item with your paper prescription. Tap ✓ on what is correct.',
+    AppLang.mr:
+        'प्रत्येक गोष्ट तुमच्या चिठ्ठीशी जुळवा. जे बरोबर आहे त्यावर ✓ दाबा.',
+  },
+  'rx.explanation': {
+    AppLang.hi: 'समझाइश (डॉक्टर का निर्देश नहीं)',
+    AppLang.hiLatn: 'Samjhaish (doctor ka nirdesh nahi)',
+    AppLang.en: 'Explanation (not a doctor\'s instruction)',
+    AppLang.mr: 'स्पष्टीकरण (डॉक्टरांची सूचना नाही)',
+  },
+  'rx.group.doctor': {
+    AppLang.hi: 'डॉक्टर',
+    AppLang.hiLatn: 'Doctor',
+    AppLang.en: 'Doctor',
+    AppLang.mr: 'डॉक्टर',
+  },
+  'rx.group.medicine': {
+    AppLang.hi: 'दवाइयाँ',
+    AppLang.hiLatn: 'Dawaiyan',
+    AppLang.en: 'Medicines',
+    AppLang.mr: 'औषधे',
+  },
+  'rx.group.test': {
+    AppLang.hi: 'जाँचें (Tests)',
+    AppLang.hiLatn: 'Tests',
+    AppLang.en: 'Tests',
+    AppLang.mr: 'तपासण्या (Tests)',
+  },
+  'rx.group.follow_up': {
+    AppLang.hi: 'फिर से दिखाना',
+    AppLang.hiLatn: 'Follow-up',
+    AppLang.en: 'Follow-up',
+    AppLang.mr: 'पुन्हा दाखवणे',
+  },
+  'rx.group.note': {
+    AppLang.hi: 'दूसरी बातें',
+    AppLang.hiLatn: 'Doosri baatein',
+    AppLang.en: 'Other notes',
+    AppLang.mr: 'इतर सूचना',
+  },
+  'rx.f.doctor_name': {
+    AppLang.hi: 'डॉक्टर का नाम',
+    AppLang.hiLatn: 'Doctor ka naam',
+    AppLang.en: 'Doctor\'s name',
+    AppLang.mr: 'डॉक्टरांचे नाव',
+  },
+  'rx.f.clinic_name': {
+    AppLang.hi: 'क्लिनिक / अस्पताल',
+    AppLang.hiLatn: 'Clinic / hospital',
+    AppLang.en: 'Clinic / hospital',
+    AppLang.mr: 'क्लिनिक / रुग्णालय',
+  },
+  'rx.f.prescription_date': {
+    AppLang.hi: 'तारीख़',
+    AppLang.hiLatn: 'Tareekh',
+    AppLang.en: 'Date',
+    AppLang.mr: 'तारीख',
+  },
+  'rx.f.name': {
+    AppLang.hi: 'नाम',
+    AppLang.hiLatn: 'Naam',
+    AppLang.en: 'Name',
+    AppLang.mr: 'नाव',
+  },
+  'rx.f.strength': {
+    AppLang.hi: 'ताक़त (mg)',
+    AppLang.hiLatn: 'Strength',
+    AppLang.en: 'Strength',
+    AppLang.mr: 'ताकद',
+  },
+  'rx.f.dosage': {
+    AppLang.hi: 'मात्रा',
+    AppLang.hiLatn: 'Matra',
+    AppLang.en: 'Dose',
+    AppLang.mr: 'मात्रा',
+  },
+  'rx.f.frequency': {
+    AppLang.hi: 'कब-कब',
+    AppLang.hiLatn: 'Kab-kab',
+    AppLang.en: 'How often',
+    AppLang.mr: 'केव्हा-केव्हा',
+  },
+  'rx.f.duration': {
+    AppLang.hi: 'कितने दिन',
+    AppLang.hiLatn: 'Kitne din',
+    AppLang.en: 'For how long',
+    AppLang.mr: 'किती दिवस',
+  },
+  'rx.f.instructions': {
+    AppLang.hi: 'निर्देश',
+    AppLang.hiLatn: 'Nirdesh',
+    AppLang.en: 'Instructions',
+    AppLang.mr: 'सूचना',
+  },
+  'rx.f.when': {
+    AppLang.hi: 'कब',
+    AppLang.hiLatn: 'Kab',
+    AppLang.en: 'When',
+    AppLang.mr: 'केव्हा',
+  },
+  'rx.f.text': {
+    AppLang.hi: 'बात',
+    AppLang.hiLatn: 'Baat',
+    AppLang.en: 'Note',
+    AppLang.mr: 'सूचना',
+  },
+  'rx.unclear': {
+    AppLang.hi:
+        'साफ़ नहीं पढ़ा जा सका — कृपया अपने फ़ार्मासिस्ट/डॉक्टर से पुष्टि करें।',
+    AppLang.hiLatn:
+        'Saaf nahi padha ja saka — kripya apne pharmacist/doctor se confirm karein.',
+    AppLang.en: 'Unable to read — please confirm with your pharmacist/doctor.',
+    AppLang.mr:
+        'स्पष्ट वाचता आले नाही — कृपया फार्मासिस्ट/डॉक्टरांकडून खात्री करा.',
+  },
+  'rx.notWritten': {
+    AppLang.hi: 'पर्चे में लिखा नहीं है',
+    AppLang.hiLatn: 'Parche mein likha nahi hai',
+    AppLang.en: 'Not written on the prescription',
+    AppLang.mr: 'चिठ्ठीत लिहिलेले नाही',
+  },
+  'rx.check': {
+    AppLang.hi: 'जाँचें',
+    AppLang.hiLatn: 'Jaanchein',
+    AppLang.en: 'Check',
+    AppLang.mr: 'तपासा',
+  },
+  'rx.ok': {
+    AppLang.hi: 'सही',
+    AppLang.hiLatn: 'Sahi',
+    AppLang.en: 'Correct',
+    AppLang.mr: 'बरोबर',
+  },
+  'rx.edited': {
+    AppLang.hi: 'आपने सुधारा',
+    AppLang.hiLatn: 'Aapne sudhaara',
+    AppLang.en: 'You corrected',
+    AppLang.mr: 'तुम्ही दुरुस्त केले',
+  },
+  'rx.edit': {
+    AppLang.hi: 'सुधारें',
+    AppLang.hiLatn: 'Sudhaarein',
+    AppLang.en: 'Correct it',
+    AppLang.mr: 'दुरुस्त करा',
+  },
+  'rx.markUnclear': {
+    AppLang.hi: 'साफ़ नहीं है',
+    AppLang.hiLatn: 'Saaf nahi hai',
+    AppLang.en: 'Not clear',
+    AppLang.mr: 'स्पष्ट नाही',
+  },
+  'rx.allCorrect': {
+    AppLang.hi: 'बाक़ी सब सही है',
+    AppLang.hiLatn: 'Baaki sab sahi hai',
+    AppLang.en: 'Everything else is correct',
+    AppLang.mr: 'बाकी सर्व बरोबर आहे',
+  },
+  'rx.save': {
+    AppLang.hi: 'जाँच पूरी, सेव करें',
+    AppLang.hiLatn: 'Jaanch poori, save karein',
+    AppLang.en: 'Done checking, save',
+    AppLang.mr: 'तपासणी पूर्ण, सेव्ह करा',
+  },
+  'rx.confirmAllTitle': {
+    AppLang.hi: 'ये सब पर्चे से मिलते हैं?',
+    AppLang.hiLatn: 'Ye sab parche se milte hain?',
+    AppLang.en: 'Do these all match the paper?',
+    AppLang.mr: 'हे सर्व चिठ्ठीशी जुळते का?',
+  },
+  'rx.addToJourney': {
+    AppLang.hi: 'इन्हें सफ़र में जोड़ें?',
+    AppLang.hiLatn: 'Inhe safar mein jodein?',
+    AppLang.en: 'Add these to your journey?',
+    AppLang.mr: 'हे प्रवासात जोडायचे?',
+  },
+  'rx.saved': {
+    AppLang.hi: 'पर्चा सेव हो गया',
+    AppLang.hiLatn: 'Parcha save ho gaya',
+    AppLang.en: 'Prescription saved',
+    AppLang.mr: 'चिठ्ठी सेव्ह झाली',
+  },
+  'rx.err.read': {
+    AppLang.hi: 'पर्चा पढ़ा नहीं जा सका। साफ़ रोशनी में फिर से फ़ोटो लें।',
+    AppLang.hiLatn:
+        'Parcha padha nahi ja saka. Saaf roshni mein phir se photo lein.',
+    AppLang.en:
+        'Could not read the prescription. Please take the photo again in good light.',
+    AppLang.mr: 'चिठ्ठी वाचता आली नाही. चांगल्या उजेडात पुन्हा फोटो काढा.',
+  },
+  'rx.err.notRx': {
+    AppLang.hi: 'यह पर्चा नहीं लग रहा।',
+    AppLang.hiLatn: 'Yeh parcha nahi lag raha.',
+    AppLang.en: 'This does not look like a prescription.',
+    AppLang.mr: 'ही चिठ्ठी वाटत नाही.',
+  },
+  'rx.err.type': {
+    AppLang.hi: 'सिर्फ़ फ़ोटो या PDF (5 MB तक)।',
+    AppLang.hiLatn: 'Sirf photo ya PDF (5 MB tak).',
+    AppLang.en: 'Only photos or PDFs (up to 5 MB).',
+    AppLang.mr: 'फक्त फोटो किंवा PDF (5 MB पर्यंत).',
+  },
+  'rx.err.highRisk': {
+    AppLang.hi: 'पहले दवा और टेस्ट वाली चीज़ें जाँचें।',
+    AppLang.hiLatn: 'Pehle dawai aur test wali cheezein jaanchein.',
+    AppLang.en: 'Please check the medicine and test items first.',
+    AppLang.mr: 'आधी औषध आणि टेस्टच्या गोष्टी तपासा.',
+  },
+  'rx.status.needs_review': {
+    AppLang.hi: 'जाँचना बाक़ी',
+    AppLang.hiLatn: 'Jaanchna baaki',
+    AppLang.en: 'Needs checking',
+    AppLang.mr: 'तपासणे बाकी',
+  },
+  'rx.status.confirmed': {
+    AppLang.hi: 'जाँच लिया',
+    AppLang.hiLatn: 'Jaanch liya',
+    AppLang.en: 'Checked',
+    AppLang.mr: 'तपासले',
+  },
+  'rx.status.partially_confirmed': {
+    AppLang.hi: 'कुछ साफ़ नहीं',
+    AppLang.hiLatn: 'Kuch saaf nahi',
+    AppLang.en: 'Some parts unclear',
+    AppLang.mr: 'काही अस्पष्ट',
+  },
+  'rx.status.failed': {
+    AppLang.hi: 'पढ़ा नहीं गया',
+    AppLang.hiLatn: 'Padha nahi gaya',
+    AppLang.en: 'Could not read',
+    AppLang.mr: 'वाचता आले नाही',
+  },
+  'rx.counts': {
+    AppLang.hi: 'दवाइयाँ · टेस्ट',
+    AppLang.hiLatn: 'Dawaiyan · Tests',
+    AppLang.en: 'Medicines · Tests',
+    AppLang.mr: 'औषधे · टेस्ट',
+  },
+  'rx.listen': {
+    AppLang.hi: 'सुनें',
+    AppLang.hiLatn: 'Sunein',
+    AppLang.en: 'Listen',
+    AppLang.mr: 'ऐका',
+  },
 };
 
 String tr(AppLang lang, String key) =>
