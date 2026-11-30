@@ -74,6 +74,8 @@ _lock = asyncio.Lock()
 _last_call = 0.0
 _cache: dict[tuple, tuple[float, list[dict]]] = {}
 _nominatim_down_until = 0.0
+# Which source answered the last search (no coordinates) — returned by the route for diagnosis.
+status: dict[str, str] = {"provider": ""}
 
 
 class PlacesError(Exception):
@@ -105,15 +107,23 @@ async def _nominatim(path: str, params: dict) -> list[dict]:
 
 
 async def _photon_get(path: str, params) -> list[dict]:
-    try:
-        resp = await shared_client().get(
-            f"{PHOTON}/{path}", params=params, headers={"User-Agent": USER_AGENT}, timeout=15
-        )
-    except httpx.HTTPError as exc:
-        raise PlacesError(f"photon unreachable: {type(exc).__name__}") from exc
-    if resp.status_code != 200:
+    """One Photon call; retried once on rate limiting / server errors / timeouts."""
+    for attempt in range(2):
+        try:
+            resp = await shared_client().get(
+                f"{PHOTON}/{path}", params=params, headers={"User-Agent": USER_AGENT}, timeout=20
+            )
+        except httpx.HTTPError as exc:
+            if attempt == 0:
+                continue
+            raise PlacesError(f"photon unreachable: {type(exc).__name__}") from exc
+        if resp.status_code == 200:
+            return _photon_items(resp.json())
+        if attempt == 0 and (resp.status_code == 429 or resp.status_code >= 500):
+            await asyncio.sleep(1.5)
+            continue
         raise PlacesError(f"photon http {resp.status_code}")
-    return _photon_items(resp.json())
+    raise PlacesError("photon failed")
 
 
 async def _photon(path: str, params: dict) -> list[dict]:
@@ -151,14 +161,23 @@ async def _photon_all(kind: str, lat: float, lng: float, radius_km: float) -> li
     bbox = f"{lng - d},{lat - d},{lng + d},{lat + d}"
     tagged = [("lat", lat), ("lon", lng), ("radius", radius_km), ("limit", 50)]
     tagged += [("osm_tag", t) for t in TAGS[kind]]
-    calls = [_photon_get("reverse", tagged)] + [
-        _photon_get("api/", {"q": w, "lat": lat, "lon": lng, "limit": 50, "bbox": bbox}) for w in PHOTON_WORDS[kind]
+    calls = [("reverse", tagged)] + [
+        ("api/", {"q": w, "lat": lat, "lon": lng, "limit": 50, "bbox": bbox}) for w in PHOTON_WORDS[kind]
     ]
-    batches = await asyncio.gather(*calls, return_exceptions=True)
-    ok = [b for b in batches if not isinstance(b, BaseException)]
-    if not ok:
-        raise PlacesError("photon failed")
-    return [it for b in ok for it in b]
+    # One at a time: the public Photon server rate-limits parallel calls from shared cloud IPs.
+    items: list[dict] = []
+    errors: list[str] = []
+    for i, (path, params) in enumerate(calls):
+        if i:
+            await asyncio.sleep(0.3)
+        try:
+            items += await _photon_get(path, params)
+        except PlacesError as exc:
+            errors.append(str(exc))
+    if not items and errors:
+        raise PlacesError(errors[0])
+    status["provider"] = "photon" + (f" (partial: {errors[0]})" if errors else "")
+    return items
 
 
 async def _search_items(word: str, lat: float, lng: float, d: float) -> list[dict]:
@@ -273,7 +292,8 @@ async def search(lat: float, lng: float, kind: Kind, radius_km: float = 5, limit
 
     try:
         items = await _photon_all(kind, lat, lng, radius_km)
-    except PlacesError:
+    except PlacesError as exc:
+        status["provider"] = f"fallback ({exc})"
         items = await _nominatim_all(kind, lat, lng, radius_km)
 
     seen: set[str] = set()

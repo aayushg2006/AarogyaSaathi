@@ -27,7 +27,13 @@ async def search(
         results = await places.search(lat, lng, kind, radius_km, limit)
     except places.PlacesError as exc:
         raise HTTPException(503, detail="places_unavailable") from exc
-    return {"results": results, "count": len(results), "note": NOTE, "attribution": "© OpenStreetMap contributors"}
+    return {
+        "results": results,
+        "count": len(results),
+        "provider": places.status["provider"],
+        "note": NOTE,
+        "attribution": "© OpenStreetMap contributors",
+    }
 
 
 @router.get("/geocode")
