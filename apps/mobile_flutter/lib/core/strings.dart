@@ -1140,6 +1140,94 @@ const _s = <String, Map<AppLang, String>>{
     AppLang.mr:
         'हे ॲप डॉक्टरांची जागा घेत नाही. आपत्कालीन स्थितीत 112 वर कॉल करा.',
   },
+  'reminder.set': {
+    AppLang.hi: 'रिमाइंडर लगाएँ',
+    AppLang.hiLatn: 'Reminder lagayein',
+    AppLang.en: 'Set a reminder',
+    AppLang.mr: 'रिमाइंडर लावा',
+  },
+  'reminder.list': {
+    AppLang.hi: 'रिमाइंडर',
+    AppLang.hiLatn: 'Reminders',
+    AppLang.en: 'Reminders',
+    AppLang.mr: 'रिमाइंडर',
+  },
+  'reminder.none': {
+    AppLang.hi: 'कोई रिमाइंडर नहीं।',
+    AppLang.hiLatn: 'Koi reminder nahi.',
+    AppLang.en: 'No reminders.',
+    AppLang.mr: 'कोणताही रिमाइंडर नाही.',
+  },
+  'reminder.cancel': {
+    AppLang.hi: 'रिमाइंडर हटाएँ',
+    AppLang.hiLatn: 'Reminder hatayein',
+    AppLang.en: 'Cancel reminder',
+    AppLang.mr: 'रिमाइंडर काढा',
+  },
+  'reminder.when': {
+    AppLang.hi: 'कब',
+    AppLang.hiLatn: 'Kab',
+    AppLang.en: 'When',
+    AppLang.mr: 'केव्हा',
+  },
+  'reminder.saved': {
+    AppLang.hi: 'रिमाइंडर लग गया',
+    AppLang.hiLatn: 'Reminder lag gaya',
+    AppLang.en: 'Reminder set',
+    AppLang.mr: 'रिमाइंडर लावला',
+  },
+  'reminder.cancelled': {
+    AppLang.hi: 'रिमाइंडर हटा दिया',
+    AppLang.hiLatn: 'Reminder hata diya',
+    AppLang.en: 'Reminder cancelled',
+    AppLang.mr: 'रिमाइंडर काढला',
+  },
+  'reminder.noPermission': {
+    AppLang.hi:
+        'सूचना (notification) की अनुमति नहीं है, इसलिए फ़ोन पर रिमाइंडर नहीं बजेगा। सूची में दिखेगा।',
+    AppLang.hiLatn:
+        'Notification ki anumati nahi hai, isliye phone par reminder nahi bajega. List mein dikhega.',
+    AppLang.en:
+        'Notifications are not allowed, so the phone will not ring for this reminder. It stays in the list.',
+    AppLang.mr:
+        'Notification ची परवानगी नाही, त्यामुळे फोनवर रिमाइंडर वाजणार नाही. यादीत दिसेल.',
+  },
+  'reminder.body': {
+    AppLang.hi: 'क्या यह हो गया? माइक दबाकर बताएँ।',
+    AppLang.hiLatn: 'Kya yeh ho gaya? Mic dabakar batayein.',
+    AppLang.en: 'Is this done? Tap the mic and tell us.',
+    AppLang.mr: 'हे झाले का? माइक दाबून सांगा.',
+  },
+  'reminder.past': {
+    AppLang.hi: 'यह समय निकल चुका है। आगे का समय चुनें।',
+    AppLang.hiLatn: 'Yeh samay nikal chuka hai. Aage ka samay chunein.',
+    AppLang.en: 'That time has passed. Please pick a later time.',
+    AppLang.mr: 'ही वेळ गेली आहे. पुढची वेळ निवडा.',
+  },
+  'time.morning': {
+    AppLang.hi: 'सुबह',
+    AppLang.hiLatn: 'subah',
+    AppLang.en: 'morning',
+    AppLang.mr: 'सकाळी',
+  },
+  'time.afternoon': {
+    AppLang.hi: 'दोपहर',
+    AppLang.hiLatn: 'dopahar',
+    AppLang.en: 'afternoon',
+    AppLang.mr: 'दुपारी',
+  },
+  'time.evening': {
+    AppLang.hi: 'शाम',
+    AppLang.hiLatn: 'shaam',
+    AppLang.en: 'evening',
+    AppLang.mr: 'संध्याकाळी',
+  },
+  'time.night': {
+    AppLang.hi: 'रात',
+    AppLang.hiLatn: 'raat',
+    AppLang.en: 'night',
+    AppLang.mr: 'रात्री',
+  },
 };
 
 String tr(AppLang lang, String key) =>

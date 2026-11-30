@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../reminders/reminders.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,6 +46,7 @@ Future<void> showStepActions(
                         Icons.remove_circle_outline,
                         AsColors.inkSoft,
                       ),
+                      ('reminder', Icons.alarm_add_outlined, AsColors.mor),
                     ]
                   : [('planned', Icons.undo, AsColors.neel)])
             ListTile(
@@ -55,6 +57,7 @@ Future<void> showStepActions(
                   'completed' => 'journey.markDone',
                   'postponed' => 'journey.postpone',
                   'not_applicable' => 'journey.notApplicable',
+                  'reminder' => 'reminder.set',
                   _ => 'journey.reopen',
                 }),
               ),
@@ -65,6 +68,7 @@ Future<void> showStepActions(
     ),
   );
   if (choice == null || !context.mounted) return;
+  if (choice == 'reminder') return setReminderFlow(context, ref, step);
 
   DateTime? newDate;
   if (choice == 'postponed') {
@@ -136,7 +140,10 @@ class JourneyScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(tr(lang, 'tab.journey'))),
       body: RefreshIndicator(
-        onRefresh: () => ref.refresh(journeyProvider.future),
+        onRefresh: () async {
+          ref.invalidate(remindersProvider);
+          final _ = await ref.refresh(journeyProvider.future);
+        },
         child: switch (journey) {
           AsyncData(:final value) when value.isEmpty => ListView(
             padding: const EdgeInsets.all(AsSpace.page),
@@ -162,12 +169,14 @@ class JourneyScreen extends ConsumerWidget {
               AsSpace.page,
               120,
             ),
-            itemCount: value.length,
-            itemBuilder: (context, i) => _TimelineRow(
-              step: value[i],
-              isLast: i == value.length - 1,
-              lang: lang,
-            ),
+            itemCount: value.length + 1,
+            itemBuilder: (context, i) => i == 0
+                ? const _RemindersSection()
+                : _TimelineRow(
+                    step: value[i - 1],
+                    isLast: i == value.length,
+                    lang: lang,
+                  ),
           ),
           AsyncError() => ListView(
             padding: const EdgeInsets.all(AsSpace.page),
@@ -268,6 +277,71 @@ class _TimelineRow extends ConsumerWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Upcoming reminders above the timeline (set by tap or confirmed by voice).
+class _RemindersSection extends ConsumerWidget {
+  const _RemindersSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lang = ref.watch(langProvider);
+    final t = Theme.of(context).textTheme;
+    final list = (ref.watch(remindersProvider).value ?? const <Reminder>[])
+        .where(
+          (r) =>
+              r.status == 'scheduled' || r.status == 'permission_unavailable',
+        )
+        .where((r) => r.at.isAfter(DateTime.now()))
+        .toList();
+    if (list.isEmpty) return const SizedBox(height: AsSpace.sm);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AsSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(tr(lang, 'reminder.list')),
+          for (final r in list)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AsSpace.sm),
+              child: PaperCard(
+                padding: const EdgeInsets.fromLTRB(
+                  AsSpace.lg,
+                  AsSpace.sm,
+                  AsSpace.xs,
+                  AsSpace.sm,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      r.status == 'permission_unavailable'
+                          ? Icons.notifications_off_outlined
+                          : Icons.alarm,
+                      color: AsColors.mor,
+                    ),
+                    const SizedBox(width: AsSpace.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(r.title, style: t.titleSmall),
+                          Text(reminderLabel(lang, r.at), style: t.bodySmall),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: tr(lang, 'reminder.cancel'),
+                      icon: const Icon(Icons.close, color: AsColors.inkSoft),
+                      onPressed: () => cancelReminder(context, ref, r),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );

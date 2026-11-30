@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'core/notifications.dart';
 import 'core/settings.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,10 +36,14 @@ Future<void> main() async {
   final savedLang = await loadSavedLang();
   if (savedLang != null) LangNotifier.initial = savedLang;
   final gate = SessionGate(languageChosen: savedLang != null);
+  final router = buildRouter(gate);
+  await Notifications.init();
+  // Tapping a reminder opens the voice screen ("ho gaya?").
+  Notifications.onTap = () => router.push('/voice');
   runApp(
     ProviderScope(
       overrides: [sessionGateProvider.overrideWithValue(gate)],
-      child: AarogyaSaathiApp(router: buildRouter(gate)),
+      child: AarogyaSaathiApp(router: router),
     ),
   );
 }

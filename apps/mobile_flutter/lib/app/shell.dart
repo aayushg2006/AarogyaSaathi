@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../features/reminders/reminders.dart';
 import '../features/journey/journey_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -84,6 +85,7 @@ class AppShell extends ConsumerWidget {
                     await context.push('/voice');
                     // Steps saved by voice show up straight away.
                     ref.invalidate(journeyProvider);
+                    ref.invalidate(remindersProvider);
                   },
                 ),
                 tab(2),
