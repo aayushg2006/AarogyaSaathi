@@ -81,3 +81,30 @@ def test_route_returns_note_and_attribution():
     r = TestClient(app).get("/api/v1/places/search", params={"lat": 19.2290, "lng": 72.8573, "kind": "lab"})
     body = r.json()
     assert r.status_code == 200 and "not verified" in body["note"] and "OpenStreetMap" in body["attribution"]
+
+
+async def test_falls_back_to_photon_when_nominatim_fails(monkeypatch):
+    async def down(path, params):
+        raise places.PlacesError("nominatim http 403")
+
+    async def photon(path, params):
+        return [
+            {
+                "osm_type": "N",
+                "osm_id": 9,
+                "name": "Photon Diagnostics",
+                "type": "clinic",
+                "lat": 19.23,
+                "lon": 72.858,
+                "display_name": "Photon Diagnostics, Borivali",
+                "extratags": {},
+            }
+        ]
+
+    places._cache.clear()
+    places._nominatim_down_until = 0.0
+    monkeypatch.setattr(places, "_nominatim", down)
+    monkeypatch.setattr(places, "_photon", photon)
+    out = await places.search(19.2290, 72.8573, "lab")
+    assert [r["name"] for r in out] == ["Photon Diagnostics"]
+    places._nominatim_down_until = 0.0

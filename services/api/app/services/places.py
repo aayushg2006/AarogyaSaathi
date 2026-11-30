@@ -17,6 +17,10 @@ from .geo import haversine_km
 from .supabase_rest import shared_client
 
 NOMINATIM = "https://nominatim.openstreetmap.org"
+# Fallback with the same OpenStreetMap data. Nominatim blocks many shared cloud IPs
+# (e.g. Render), so the hosted API usually ends up here.
+PHOTON = "https://photon.komoot.io"
+NOMINATIM_RETRY_SECONDS = 600
 USER_AGENT = "health-journey-demo/1.0 (hackathon prototype)"
 Kind = Literal["lab", "hospital", "clinic", "pharmacy"]
 
@@ -32,6 +36,7 @@ CACHE_SECONDS = 600
 _lock = asyncio.Lock()
 _last_call = 0.0
 _cache: dict[tuple, tuple[float, list[dict]]] = {}
+_nominatim_down_until = 0.0
 
 
 class PlacesError(Exception):
@@ -62,6 +67,62 @@ async def _nominatim(path: str, params: dict) -> list[dict]:
     return data if isinstance(data, list) else [data]
 
 
+async def _photon(path: str, params: dict) -> list[dict]:
+    """Photon (komoot) -> items shaped like Nominatim results."""
+    try:
+        resp = await shared_client().get(
+            f"{PHOTON}/{path}", params=params, headers={"User-Agent": USER_AGENT}, timeout=12
+        )
+    except httpx.HTTPError as exc:
+        raise PlacesError(f"photon unreachable: {type(exc).__name__}") from exc
+    if resp.status_code != 200:
+        raise PlacesError(f"photon http {resp.status_code}")
+    items = []
+    for f in resp.json().get("features", []):
+        pr = f.get("properties") or {}
+        lng, lat = (f.get("geometry") or {}).get("coordinates", [None, None])
+        if lat is None:
+            continue
+        parts = [pr.get(k) for k in ("name", "street", "locality", "district", "city", "state") if pr.get(k)]
+        items.append(
+            {
+                "osm_type": pr.get("osm_type"),
+                "osm_id": pr.get("osm_id"),
+                "name": pr.get("name"),
+                "type": pr.get("osm_value"),
+                "lat": lat,
+                "lon": lng,
+                "display_name": ", ".join(dict.fromkeys(parts)),
+                "extratags": {},
+                "address": {"suburb": pr.get("district") or pr.get("locality"), "city": pr.get("city")},
+            }
+        )
+    return items
+
+
+async def _search_items(word: str, lat: float, lng: float, d: float) -> list[dict]:
+    """Nominatim first; Photon if Nominatim is failing (remembered for 10 minutes)."""
+    global _nominatim_down_until
+    if time.monotonic() >= _nominatim_down_until:
+        try:
+            return await _nominatim(
+                "search",
+                {
+                    "q": word,
+                    "countrycodes": "in",
+                    "viewbox": f"{lng - d},{lat + d},{lng + d},{lat - d}",
+                    "bounded": 1,
+                    "limit": 25,
+                    "extratags": 1,
+                },
+            )
+        except PlacesError:
+            _nominatim_down_until = time.monotonic() + NOMINATIM_RETRY_SECONDS
+    return await _photon(
+        "api/", {"q": word, "lat": lat, "lon": lng, "limit": 25, "bbox": f"{lng - d},{lat - d},{lng + d},{lat + d}"}
+    )
+
+
 def _kind_of(item: dict, wanted: str) -> str:
     name = (item.get("name") or "").lower()
     t = item.get("type") or ""
@@ -90,14 +151,10 @@ async def search(lat: float, lng: float, kind: Kind, radius_km: float = 5, limit
         return hit[1][:limit]
 
     d = radius_km / 111.0
-    viewbox = f"{lng - d},{lat + d},{lng + d},{lat - d}"
     seen: set[str] = set()
     results: list[dict] = []
     for word in KEYWORDS[kind]:
-        items = await _nominatim(
-            "search",
-            {"q": word, "countrycodes": "in", "viewbox": viewbox, "bounded": 1, "limit": 25, "extratags": 1},
-        )
+        items = await _search_items(word, lat, lng, d)
         for it in items:
             osm_id = f"{it.get('osm_type')}/{it.get('osm_id')}"
             name = (it.get("name") or "").strip()
@@ -132,7 +189,10 @@ async def search(lat: float, lng: float, kind: Kind, radius_km: float = 5, limit
 
 
 async def geocode(q: str) -> list[dict]:
-    items = await _nominatim("search", {"q": q, "countrycodes": "in", "limit": 5, "addressdetails": 0})
+    try:
+        items = await _nominatim("search", {"q": q, "countrycodes": "in", "limit": 5, "addressdetails": 0})
+    except PlacesError:
+        items = await _photon("api/", {"q": f"{q}, India", "limit": 5})
     return [
         {"label": it.get("display_name", "")[:120], "latitude": float(it["lat"]), "longitude": float(it["lon"])}
         for it in items
@@ -142,7 +202,10 @@ async def geocode(q: str) -> list[dict]:
 
 async def reverse_city(lat: float, lng: float) -> str | None:
     """City/area name for a point (to show "near Kandivali"); never stored precisely."""
-    items = await _nominatim("reverse", {"lat": lat, "lon": lng, "zoom": 14, "addressdetails": 1})
+    try:
+        items = await _nominatim("reverse", {"lat": lat, "lon": lng, "zoom": 14, "addressdetails": 1})
+    except PlacesError:
+        items = await _photon("reverse", {"lat": lat, "lon": lng})
     addr = (items[0] if items else {}).get("address") or {}
     return (
         addr.get("suburb") or addr.get("city_district") or addr.get("city") or addr.get("town") or addr.get("village")
