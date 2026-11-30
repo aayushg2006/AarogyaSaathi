@@ -1000,6 +1000,24 @@ const _s = <String, Map<AppLang, String>>{
     AppLang.en: 'Distance',
     AppLang.mr: 'अंतर',
   },
+  'find.mapsListing': {
+    AppLang.hi: 'Google Maps पर नंबर देखें',
+    AppLang.hiLatn: 'Google Maps par number dekhein',
+    AppLang.en: 'Phone on Google Maps',
+    AppLang.mr: 'Google Maps वर नंबर पाहा',
+  },
+  'find.website': {
+    AppLang.hi: 'वेबसाइट',
+    AppLang.hiLatn: 'Website',
+    AppLang.en: 'Website',
+    AppLang.mr: 'वेबसाइट',
+  },
+  'find.count': {
+    AppLang.hi: 'जगहें मिलीं, सबसे पास वाली पहले',
+    AppLang.hiLatn: 'jagah mili, sabse paas wali pehle',
+    AppLang.en: 'places found, nearest first',
+    AppLang.mr: 'ठिकाणे सापडली, सर्वात जवळची आधी',
+  },
   'find.osm': {
     AppLang.hi: 'OpenStreetMap',
     AppLang.hiLatn: 'OpenStreetMap',

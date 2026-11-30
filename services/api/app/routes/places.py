@@ -21,9 +21,10 @@ async def search(
     lng: float = Query(..., ge=-180, le=180),
     kind: Literal["lab", "hospital", "clinic", "pharmacy"] = "lab",
     radius_km: float = Query(5, gt=0, le=25),
+    limit: int = Query(40, ge=1, le=60),
 ) -> dict:
     try:
-        results = await places.search(lat, lng, kind, radius_km)
+        results = await places.search(lat, lng, kind, radius_km, limit)
     except places.PlacesError as exc:
         raise HTTPException(503, detail="places_unavailable") from exc
     return {"results": results, "count": len(results), "note": NOTE, "attribution": "© OpenStreetMap contributors"}

@@ -313,6 +313,14 @@ class _FindScreenState extends ConsumerState<FindScreen> {
                 textAlign: TextAlign.center,
               ),
             ),
+          if (!_busy && results.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: AsSpace.md),
+              child: Text(
+                '${results.length} ${tr(lang, 'find.count')}',
+                style: t.titleSmall,
+              ),
+            ),
           for (final p in results) ...[
             const SizedBox(height: AsSpace.md),
             _PlaceCard(place: p, lang: lang),
@@ -385,21 +393,56 @@ class _PlaceCard extends StatelessWidget {
               '${tr(lang, 'find.osm')}: ${p.hoursListed}',
               style: t.bodySmall,
             ),
+          if (p.phone != null)
+            Padding(
+              padding: const EdgeInsets.only(top: AsSpace.xs),
+              child: Row(
+                children: [
+                  const Icon(Icons.call, size: 16, color: AsColors.inkSoft),
+                  const SizedBox(width: AsSpace.xs),
+                  SelectableText(p.phone!, style: t.bodyMedium),
+                ],
+              ),
+            ),
           const SizedBox(height: AsSpace.md),
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: p.phone == null
-                      ? null
-                      : () => launchUrl(Uri(scheme: 'tel', path: p.phone)),
-                  icon: const Icon(Icons.call_outlined),
-                  label: Text(
-                    p.phone == null
-                        ? tr(lang, 'find.noPhone')
-                        : tr(lang, 'find.call'),
-                  ),
-                ),
+                child: p.phone != null
+                    ? FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, AsSize.minTap),
+                        ),
+                        onPressed: () => launchUrl(
+                          Uri(
+                            scheme: 'tel',
+                            path: p.phone!.replaceAll(RegExp(r'[^0-9+]'), ''),
+                          ),
+                        ),
+                        icon: const Icon(Icons.call_outlined),
+                        label: Text(tr(lang, 'find.call')),
+                      )
+                    // No number on OpenStreetMap: the Google Maps listing
+                    // usually shows the phone, hours and reviews.
+                    : OutlinedButton.icon(
+                        onPressed: () => launchUrl(
+                          Uri.https('www.google.com', '/maps/search/', {
+                            'api': '1',
+                            'query': [
+                              p.name,
+                              if (p.address != null && p.address!.isNotEmpty)
+                                p.address!,
+                            ].join(', '),
+                          }),
+                          mode: LaunchMode.externalApplication,
+                        ),
+                        icon: const Icon(Icons.call_outlined),
+                        label: Text(
+                          tr(lang, 'find.mapsListing'),
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
               ),
               const SizedBox(width: AsSpace.sm),
               Expanded(
@@ -417,6 +460,23 @@ class _PlaceCard extends StatelessWidget {
               ),
             ],
           ),
+          if (p.website != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () {
+                  final w = p.website!;
+                  final uri = Uri.tryParse(
+                    w.startsWith('http') ? w : 'https://$w',
+                  );
+                  if (uri != null) {
+                    launchUrl(uri, mode: LaunchMode.externalApplication);
+                  }
+                },
+                icon: const Icon(Icons.language, size: 18),
+                label: Text(tr(lang, 'find.website')),
+              ),
+            ),
         ],
       ),
     );

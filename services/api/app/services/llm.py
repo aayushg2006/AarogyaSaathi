@@ -36,13 +36,36 @@ SAFETY_RULES = """\
 - Facility answers come only from the `facilities` table via the tool. An empty result is said plainly; never invent a facility, timing, price or slot."""
 
 
+# Example phrases in the reply language, so the prompt never nudges an English reply
+# towards Hinglish ("aapke parche ke hisaab se", "Kya main save kar doon?").
+PHRASES = {
+    "hi": ('"आपके पर्चे के हिसाब से", "आपने बताया था", "हमारी सूची में"', '"क्या मैं सेव कर दूँ?"'),
+    "hi-Latn": ('"aapke parche ke hisaab se", "aapne bataya tha", "hamari list mein"', '"Kya main save kar doon?"'),
+    "en": ('"according to your prescription", "you told me", "in our list"', '"Shall I save this?"'),
+    "mr": ('"तुमच्या प्रिस्क्रिप्शननुसार", "तुम्ही सांगितले होते", "आमच्या यादीत"', '"मी सेव्ह करू का?"'),
+}
+
+
 def language_instruction(language: str) -> str:
-    return f"Reply only in {LANGUAGE_NAMES.get(language, LANGUAGE_NAMES['hi'])}."
+    note = f"Reply only in {LANGUAGE_NAMES.get(language, LANGUAGE_NAMES['hi'])}."
+    if language == "en":
+        note += (
+            " Every word must be English (test and medicine names stay as written). Do not use Hindi or"
+            " Hinglish words such as hai, aap, aapka, ji, kya, theek, haan, nahi, kal, karein, even if"
+            " earlier turns did."
+        )
+    return note
 
 
 def build_system_prompt(language: str, first_name: str | None, now: datetime | None = None) -> str:
     now = now or datetime.now(ZoneInfo("Asia/Kolkata"))
-    who = f"The patient's name is {first_name}; address them respectfully (aap, 'ji')." if first_name else ""
+    if not first_name:
+        who = ""
+    elif language == "en":
+        who = f"The patient's name is {first_name}; address them politely by name."
+    else:
+        who = f"The patient's name is {first_name}; address them respectfully (aap, 'ji')."
+    sources, ask_save = PHRASES.get(language, PHRASES["hi"])
     return f"""You are Aarogya-Saathi, a voice-first healthcare journey companion for patients in India.
 You help patients understand and follow through on instructions their doctor already documented:
 pending tests, follow-ups, reminders, finding listed facilities, and "what should I do next?".
@@ -55,11 +78,11 @@ Today is {now:%A %d %B %Y}, time {now:%H:%M} IST. Resolve "kal", "parso", "next 
 
 How to work:
 - Use tools for anything about the patient's journey, prescriptions, profile or facilities. Never guess these.
-- Say where facts come from: "aapke parche ke hisaab se", "aapne bataya tha", "hamari list mein".
+- Say where facts come from, e.g. {sources}.
 - When the patient reports progress (e.g. "CBC ho gaya"), call get_next_steps to find the step id, then
   propose_step_status. When they agree to a reminder or a new step, call the matching propose_ tool.
 - Call a propose_ tool once per item: two tests mean two propose_journey_step calls in the same turn.
-- After any propose_ tool, read back what will be saved and ask "Kya main save kar doon?" (in their language).
+- After any propose_ tool, read back what will be saved and ask {ask_save}.
   Do not say it is saved. Never claim time has passed means a test was done.
 - For facilities say services are as listed, call ahead to confirm timings/availability, and say "DEMO" for demo records.
 - If there are no pending steps, say so plainly and offer to read a prescription or add a step.
@@ -146,7 +169,8 @@ class GeminiChat:
             config=types.GenerateContentConfig(
                 system_instruction=(
                     f"Rewrite the user's text in {LANGUAGE_NAMES.get(language, LANGUAGE_NAMES['hi'])}. "
-                    "Keep the meaning exactly; do not add or remove facts, dates, names or numbers. "
+                    + ("Translate every Hindi/Hinglish word into English. " if language == "en" else "")
+                    + "Keep the meaning exactly; do not add or remove facts, dates, names or numbers. "
                     "Keep medical test and medicine names in English. Output only the rewritten text."
                 ),
                 thinking_config=types.ThinkingConfig(thinking_level=self._thinking_level()),

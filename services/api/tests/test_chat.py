@@ -355,3 +355,68 @@ def test_hinglish_symptom_sentence_is_hinglish():
     from app.services.language import detect_language
 
     assert detect_language("seene mein bahut dard", "hi") == "hi-Latn"
+
+
+@pytest.mark.parametrize(
+    ("stated", "text", "want"),
+    [
+        ("hi-Latn", "What is my next step?", "en"),  # short clip carried the profile language
+        ("hi", "Show my reports", "en"),
+        ("hi-Latn", "Mujhe kya karna hai", "hi-Latn"),
+        ("hi-Latn", "CBC ho gaya", "hi-Latn"),
+        ("hi-Latn", "haan", "hi-Latn"),
+        ("en", "mera thyroid test kab hai", "hi-Latn"),
+        ("mr", "आता मला काय करायचे आहे?", "mr"),
+        (None, "Where is the nearest lab", "en"),
+    ],
+)
+def test_text_overrides_stated_language_only_on_clear_evidence(stated, text, want):
+    from app.services.language import reconcile_language
+
+    assert reconcile_language(stated, text, "hi") == want
+
+
+@pytest.mark.parametrize(
+    ("reply", "ok"),
+    [
+        ("Your CBC test is pending. Shall I save it?", True),
+        ("Your next step is the Thyroid Profile test at the lab.", True),
+        ("Aapka CBC test baaki hai.", False),
+        ("Ramesh ji, your test is due tomorrow.", False),
+        ("Okay, theek hai, I will remind you.", False),
+        ("आपका टेस्ट बाकी है", False),
+    ],
+)
+def test_english_reply_check_is_strict(reply, ok):
+    from app.services.language import matches_language
+
+    assert matches_language(reply, "en") is ok
+
+
+def test_english_spoken_short_clip_gets_english_reply(env):
+    db, llm = env
+    llm.text = "Your CBC test is pending."
+    body = post("What is my next step?", language="hi-Latn").json()
+    assert body["language"] == "en" and body["reply"] == "Your CBC test is pending."
+
+
+def test_rewrite_is_retried_when_first_attempt_still_slips(env):
+    db, llm = env
+    llm.text = "Aapka CBC test baaki hai."
+    attempts = iter(["Your CBC test baaki hai.", "Your CBC test is pending."])
+
+    async def rewrite(text, language):
+        llm.rewrites = getattr(llm, "rewrites", 0) + 1
+        return next(attempts)
+
+    llm.rewrite_in = rewrite
+    body = post("What should I do next?").json()
+    assert body["reply"] == "Your CBC test is pending." and llm.rewrites == 2
+
+
+def test_english_prompt_has_no_hinglish_examples():
+    from app.services.llm import build_system_prompt, language_instruction
+
+    p = build_system_prompt("en", "Ramesh")
+    assert "Kya main save" not in p and "aapke parche" not in p and "'ji'" not in p
+    assert "Shall I save this?" in p and "hai, aap" in language_instruction("en")

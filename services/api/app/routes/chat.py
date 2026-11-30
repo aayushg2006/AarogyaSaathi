@@ -156,12 +156,16 @@ async def chat(
     except Exception as exc:  # provider errors must not leak details or content
         log.warning("llm failed: %s", type(exc).__name__)
         reply = ""
-    if reply and not matches_language(reply, language):
-        # The fast model sometimes answers in the profile language; fix it once.
+    # The fast model sometimes answers in the profile / earlier-turn language. Rewrite it,
+    # check again, and try once more if the first rewrite still slipped.
+    for _ in range(2):
+        if not reply or matches_language(reply, language):
+            break
         try:
             reply = await llm.rewrite_in(reply, language) or reply
         except Exception as exc:
             log.warning("language rewrite failed: %s", type(exc).__name__)
+            break
     if not reply:
         reply = FALLBACK_MESSAGE[language]
     await _save_turns(db, req, language, reply)

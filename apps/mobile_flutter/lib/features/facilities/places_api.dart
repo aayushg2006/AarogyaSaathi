@@ -12,6 +12,7 @@ class Place {
       distanceKm = (j['distance_km'] as num?)?.toDouble(),
       address = j['address'] as String?,
       phone = j['phone'] as String?,
+      website = j['website'] as String?,
       hoursListed = j['opening_hours_listed'] as String?,
       isDemo = j['is_demo'] as bool? ?? false;
 
@@ -23,6 +24,7 @@ class Place {
   final double? distanceKm;
   final String? address;
   final String? phone;
+  final String? website;
   final String? hoursListed;
   final bool isDemo;
 }
@@ -53,6 +55,7 @@ class PlacesApi {
             'lng': lng,
             'kind': kind,
             'radius_km': radiusKm,
+            'limit': 50,
           },
         );
     return [

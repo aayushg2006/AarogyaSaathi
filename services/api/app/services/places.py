@@ -1,13 +1,18 @@
-"""Real nearby labs / hospitals / clinics / pharmacies from OpenStreetMap (Nominatim).
+"""Real nearby labs / hospitals / clinics / pharmacies from OpenStreetMap.
 
-Overpass was too slow/unreliable during testing, so we use Nominatim's bounded
-keyword search around the user's point. Usage policy: <= 1 request/second, a
-User-Agent, and caching — all handled here. Results only say what is *listed*
-on OpenStreetMap: never availability, timings we did not verify, prices or slots.
-Never logs coordinates.
+1. Photon reverse search by OSM tag (amenity=hospital, healthcare=laboratory, ...)
+   returns every tagged place nearest-first, plus keyword searches ("diagnostic",
+   "pathology") for labs that are only tagged as clinics.
+2. The OSM API adds contact tags (phone, website, opening hours) in batched calls.
+3. Nominatim keyword search is the fallback if Photon is down.
+Overpass was too slow/unreliable during testing. Usage policies: a User-Agent,
+<= 1 request/second to Nominatim, and caching — all handled here. Results only say
+what is *listed* on OpenStreetMap: never availability, timings we did not verify,
+prices or slots. Never logs coordinates.
 """
 
 import asyncio
+import re
 import time
 from typing import Literal
 
@@ -17,9 +22,9 @@ from .geo import haversine_km
 from .supabase_rest import shared_client
 
 NOMINATIM = "https://nominatim.openstreetmap.org"
-# Fallback with the same OpenStreetMap data. Nominatim blocks many shared cloud IPs
-# (e.g. Render), so the hosted API usually ends up here.
+# Same OpenStreetMap data. Nominatim blocks many shared cloud IPs (e.g. Render).
 PHOTON = "https://photon.komoot.io"
+OSM_API = "https://api.openstreetmap.org/api/0.6"
 NOMINATIM_RETRY_SECONDS = 600
 USER_AGENT = "health-journey-demo/1.0 (hackathon prototype)"
 Kind = Literal["lab", "hospital", "clinic", "pharmacy"]
@@ -30,8 +35,40 @@ KEYWORDS: dict[str, list[str]] = {
     "clinic": ["clinic"],
     "pharmacy": ["pharmacy", "chemist"],
 }
-LAB_WORDS = ("diagnos", "lab", "patholog", "imaging", "scan")
+LAB_NAME = re.compile(
+    r"diagnos|patholog|imaging|radiolog|pathlab|\bscans?\b|x-?ray|\bmri\b|\blab(s|oratory|oratories)?\b", re.I
+)
+# OSM tags Photon filters on, per kind. Labs also pull clinics/hospitals and keep the
+# ones whose name says lab/diagnostic (many Indian labs are tagged as clinics).
+TAGS: dict[str, list[str]] = {
+    "lab": [
+        "healthcare:laboratory",
+        "healthcare:sample_collection",
+        "amenity:clinic",
+        "amenity:hospital",
+        "amenity:doctors",
+        "healthcare:clinic",
+        "healthcare:centre",
+    ],
+    "hospital": ["amenity:hospital", "healthcare:hospital"],
+    "clinic": [
+        "amenity:clinic",
+        "amenity:doctors",
+        "healthcare:clinic",
+        "healthcare:doctor",
+        "healthcare:centre",
+        "amenity:dentist",
+    ],
+    "pharmacy": ["amenity:pharmacy", "healthcare:pharmacy", "shop:chemist", "shop:medical_supply"],
+}
+PHOTON_WORDS: dict[str, list[str]] = {
+    "lab": ["diagnostic", "pathology", "laboratory", "lab"],
+    "hospital": ["hospital"],
+    "clinic": [],
+    "pharmacy": ["medical store", "chemist", "pharmacy"],
+}
 CACHE_SECONDS = 600
+MAX_RESULTS = 60
 
 _lock = asyncio.Lock()
 _last_call = 0.0
@@ -67,23 +104,31 @@ async def _nominatim(path: str, params: dict) -> list[dict]:
     return data if isinstance(data, list) else [data]
 
 
-async def _photon(path: str, params: dict) -> list[dict]:
-    """Photon (komoot) -> items shaped like Nominatim results."""
+async def _photon_get(path: str, params) -> list[dict]:
     try:
         resp = await shared_client().get(
-            f"{PHOTON}/{path}", params=params, headers={"User-Agent": USER_AGENT}, timeout=12
+            f"{PHOTON}/{path}", params=params, headers={"User-Agent": USER_AGENT}, timeout=15
         )
     except httpx.HTTPError as exc:
         raise PlacesError(f"photon unreachable: {type(exc).__name__}") from exc
     if resp.status_code != 200:
         raise PlacesError(f"photon http {resp.status_code}")
+    return _photon_items(resp.json())
+
+
+async def _photon(path: str, params: dict) -> list[dict]:
+    """Photon (komoot) -> items shaped like Nominatim results."""
+    return await _photon_get(path, params)
+
+
+def _photon_items(data: dict) -> list[dict]:
     items = []
-    for f in resp.json().get("features", []):
+    for f in data.get("features", []):
         pr = f.get("properties") or {}
         lng, lat = (f.get("geometry") or {}).get("coordinates", [None, None])
         if lat is None:
             continue
-        parts = [pr.get(k) for k in ("name", "street", "locality", "district", "city", "state") if pr.get(k)]
+        parts = [pr.get(k) for k in ("name", "housenumber", "street", "locality", "district", "city") if pr.get(k)]
         items.append(
             {
                 "osm_type": pr.get("osm_type"),
@@ -98,6 +143,22 @@ async def _photon(path: str, params: dict) -> list[dict]:
             }
         )
     return items
+
+
+async def _photon_all(kind: str, lat: float, lng: float, radius_km: float) -> list[dict]:
+    """Every tagged place nearest-first (Photon caps a call at 50) + keyword hits in the box."""
+    d = radius_km / 111.0
+    bbox = f"{lng - d},{lat - d},{lng + d},{lat + d}"
+    tagged = [("lat", lat), ("lon", lng), ("radius", radius_km), ("limit", 50)]
+    tagged += [("osm_tag", t) for t in TAGS[kind]]
+    calls = [_photon_get("reverse", tagged)] + [
+        _photon_get("api/", {"q": w, "lat": lat, "lon": lng, "limit": 50, "bbox": bbox}) for w in PHOTON_WORDS[kind]
+    ]
+    batches = await asyncio.gather(*calls, return_exceptions=True)
+    ok = [b for b in batches if not isinstance(b, BaseException)]
+    if not ok:
+        raise PlacesError("photon failed")
+    return [it for b in ok for it in b]
 
 
 async def _search_items(word: str, lat: float, lng: float, d: float) -> list[dict]:
@@ -123,18 +184,78 @@ async def _search_items(word: str, lat: float, lng: float, d: float) -> list[dic
     )
 
 
+async def _nominatim_all(kind: str, lat: float, lng: float, radius_km: float) -> list[dict]:
+    d = radius_km / 111.0
+    items: list[dict] = []
+    for word in KEYWORDS[kind]:
+        items += await _search_items(word, lat, lng, d)
+    return items
+
+
+_OSM_TYPE = {"N": "node", "W": "way", "R": "relation", "node": "node", "way": "way", "relation": "relation"}
+
+
+def _first_phone(tags: dict) -> str | None:
+    raw = tags.get("phone") or tags.get("contact:phone") or tags.get("contact:mobile") or tags.get("mobile")
+    return (raw.split(";")[0].strip() or None) if raw else None
+
+
+async def _contact_tags(results: list[dict]) -> None:
+    """Fill phone / website / opening hours from the OSM API (<= 3 batched calls). Best effort."""
+    want: dict[str, list[str]] = {"node": [], "way": [], "relation": []}
+    by_id: dict[str, dict] = {}
+    for r in results:
+        if r["phone"] and r["website"]:
+            continue
+        typ, _, num = r["id"].removeprefix("osm:").partition("/")
+        typ = _OSM_TYPE.get(typ)
+        if typ and num.isdigit():
+            want[typ].append(num)
+            by_id[f"{typ}/{num}"] = r
+
+    async def fetch(typ: str, ids: list[str]) -> list[dict]:
+        resp = await shared_client().get(
+            f"{OSM_API}/{typ}s.json",
+            params={f"{typ}s": ",".join(ids)},
+            headers={"User-Agent": USER_AGENT},
+            timeout=10,
+        )
+        return resp.json().get("elements", []) if resp.status_code == 200 else []
+
+    jobs = [fetch(t, ids[:100]) for t, ids in want.items() if ids]
+    for batch in await asyncio.gather(*jobs, return_exceptions=True):
+        if isinstance(batch, BaseException):
+            continue
+        for el in batch:
+            r = by_id.get(f"{el.get('type')}/{el.get('id')}")
+            if not r:
+                continue
+            tags = el.get("tags") or {}
+            r["phone"] = r["phone"] or _first_phone(tags)
+            r["website"] = r["website"] or tags.get("website") or tags.get("contact:website")
+            r["opening_hours_listed"] = r["opening_hours_listed"] or tags.get("opening_hours")
+
+
 def _kind_of(item: dict, wanted: str) -> str:
     name = (item.get("name") or "").lower()
     t = item.get("type") or ""
-    if any(w in name for w in LAB_WORDS) or t == "laboratory":
+    if LAB_NAME.search(name) or t in {"laboratory", "sample_collection"}:
         return "lab"
-    if t in {"pharmacy", "chemist"}:
+    if t in {"pharmacy", "chemist", "medical_supply"}:
         return "pharmacy"
     if t == "hospital":
         return "hospital"
-    if t in {"clinic", "doctors"}:
+    if t in {"clinic", "doctors", "doctor", "centre", "dentist"}:
         return "clinic"
     return wanted
+
+
+def _keep(found: str, wanted: str) -> bool:
+    if wanted == "lab":
+        return found in {"lab", "hospital"}  # hospitals usually have a lab; general clinics don't
+    if wanted == "clinic":
+        return found in {"clinic", "lab"}
+    return found == wanted
 
 
 def _address(display_name: str, name: str) -> str:
@@ -144,46 +265,55 @@ def _address(display_name: str, name: str) -> str:
     return ", ".join(parts[:4])
 
 
-async def search(lat: float, lng: float, kind: Kind, radius_km: float = 5, limit: int = 15) -> list[dict]:
+async def search(lat: float, lng: float, kind: Kind, radius_km: float = 5, limit: int = 40) -> list[dict]:
     key = (kind, round(lat, 2), round(lng, 2), radius_km)
     hit = _cache.get(key)
     if hit and time.monotonic() - hit[0] < CACHE_SECONDS:
         return hit[1][:limit]
 
-    d = radius_km / 111.0
+    try:
+        items = await _photon_all(kind, lat, lng, radius_km)
+    except PlacesError:
+        items = await _nominatim_all(kind, lat, lng, radius_km)
+
     seen: set[str] = set()
     results: list[dict] = []
-    for word in KEYWORDS[kind]:
-        items = await _search_items(word, lat, lng, d)
-        for it in items:
-            osm_id = f"{it.get('osm_type')}/{it.get('osm_id')}"
-            name = (it.get("name") or "").strip()
-            if osm_id in seen or not name:
-                continue
-            seen.add(osm_id)
-            tags = it.get("extratags") or {}
-            plat, plng = float(it["lat"]), float(it["lon"])
-            results.append(
-                {
-                    "id": f"osm:{osm_id}",
-                    "name": name,
-                    "kind": _kind_of(it, kind),
-                    "latitude": plat,
-                    "longitude": plng,
-                    "distance_km": round(haversine_km(lat, lng, plat, plng), 1),
-                    "address": _address(it.get("display_name") or "", name),
-                    "phone": tags.get("phone") or tags.get("contact:phone"),
-                    "website": tags.get("website") or tags.get("contact:website"),
-                    "opening_hours_listed": tags.get("opening_hours"),
-                    "source": "openstreetmap",
-                    "is_demo": False,
-                }
-            )
-    if kind == "lab":  # keep real labs first; hospitals with labs are still useful
+    for it in items:
+        osm_id = f"{it.get('osm_type')}/{it.get('osm_id')}"
+        name = (it.get("name") or "").strip()
+        if osm_id in seen or not name:
+            continue
+        seen.add(osm_id)
+        found = _kind_of(it, kind)
+        if not _keep(found, kind):
+            continue
+        tags = it.get("extratags") or {}
+        plat, plng = float(it["lat"]), float(it["lon"])
+        results.append(
+            {
+                "id": f"osm:{osm_id}",
+                "name": name,
+                "kind": found,
+                "latitude": plat,
+                "longitude": plng,
+                "distance_km": round(haversine_km(lat, lng, plat, plng), 1),
+                "address": _address(it.get("display_name") or "", name),
+                "phone": _first_phone(tags),
+                "website": tags.get("website") or tags.get("contact:website"),
+                "opening_hours_listed": tags.get("opening_hours"),
+                "source": "openstreetmap",
+                "is_demo": False,
+            }
+        )
+    if kind == "lab":  # real labs first; hospitals (which have labs) after
         results.sort(key=lambda r: (r["kind"] != "lab", r["distance_km"]))
     else:
         results.sort(key=lambda r: r["distance_km"])
-    results = [r for r in results if r["distance_km"] <= radius_km * 1.5]
+    results = [r for r in results if r["distance_km"] <= radius_km * 1.5][:MAX_RESULTS]
+    try:
+        await _contact_tags(results)
+    except (httpx.HTTPError, ValueError):
+        pass  # contacts are a bonus; the list still works
     _cache[key] = (time.monotonic(), results)
     return results[:limit]
 
