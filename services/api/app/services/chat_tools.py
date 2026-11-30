@@ -58,6 +58,19 @@ TOOL_DECLARATIONS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "find_document",
+        "description": "Find the patient's saved prescriptions and lab reports, newest first, optionally by a test "
+        "name or kind (e.g. 'thyroid report', 'last prescription'). Returns what each document is, its date and "
+        "the tests it covers. Never interpret report values.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Test or topic words, e.g. 'thyroid', 'CBC'."},
+                "doc_type": {"type": "string", "enum": ["prescription", "report"]},
+            },
+        },
+    },
+    {
         "name": "propose_journey_step",
         "description": "Propose adding a step the patient described (e.g. a test or follow-up their doctor "
         "asked for). Saved only after the patient confirms.",
@@ -251,6 +264,35 @@ class ChatToolbox:
                 "Tell the patient to call the centre to confirm.",
                 "Records with is_demo=true are fictional demo data and must be called DEMO.",
             ],
+        }
+
+    async def _t_find_document(self, query: str | None = None, doc_type: str | None = None) -> dict:
+        params = {
+            "select": "id,created_at,doc_type,doc_date,status,explanation,"
+            "prescription_items(item_group,field_key,user_confirmed_text,extracted_text)",
+            "order": "created_at.desc",
+            "limit": "15",
+            "status": "neq.failed",
+        }
+        if doc_type in {"prescription", "report"}:
+            params["doc_type"] = f"eq.{doc_type}"
+        rows = await self.db.select("prescriptions", params)
+        key = same_step_key(query or "")
+        docs = []
+        for r in rows:
+            tests = [
+                i.get("user_confirmed_text") or i.get("extracted_text")
+                for i in r.pop("prescription_items", []) or []
+                if i["item_group"] == "test" and (i.get("user_confirmed_text") or i.get("extracted_text"))
+            ]
+            haystack = same_step_key(" ".join(tests) + " " + (r.get("explanation") or ""))
+            if key and key not in haystack:
+                continue
+            docs.append({**r, "tests": tests})
+        return {
+            "documents": docs[:5],
+            "count": len(docs),
+            "note": "Tell the patient they can open it in the Parche tab. Do not interpret any values.",
         }
 
     # ---------- propose (never write the target table) ----------

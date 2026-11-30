@@ -42,6 +42,11 @@ class Prescription {
     : id = j['id'] as String,
       createdAt = DateTime.parse(j['created_at'] as String).toLocal(),
       status = j['status'] as String,
+      docType = j['doc_type'] as String? ?? 'prescription',
+      docDate = j['doc_date'] == null
+          ? null
+          : DateTime.tryParse(j['doc_date'] as String),
+      linkedStepId = j['journey_step_id'] as String?,
       explanation = j['explanation'] as String?,
       explanationLanguage = j['explanation_language'] as String?,
       items = [
@@ -57,6 +62,9 @@ class Prescription {
   final String id;
   final DateTime createdAt;
   final String status;
+  final String docType; // prescription | report | other
+  final DateTime? docDate;
+  final String? linkedStepId;
   final String? explanation;
   final String? explanationLanguage;
   final List<RxItem> items;
@@ -94,6 +102,30 @@ class RxApi {
     ];
   }
 
+  /// Lab report: organised, never interpreted. Returns proposals for matching steps.
+  Future<ReportResult> uploadReport(
+    Uint8List bytes,
+    String filename, {
+    required String language,
+  }) async {
+    final form = FormData.fromMap({
+      'file': MultipartFile.fromBytes(bytes, filename: filename),
+      'language': language,
+    });
+    final r = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/documents',
+      data: form,
+      options: Options(receiveTimeout: const Duration(seconds: 90)),
+    );
+    return ReportResult.fromJson(r.data!);
+  }
+
+  /// Short-lived signed link to the original file.
+  Future<String> viewUrl(String id) async {
+    final r = await _dio.get<Map<String, dynamic>>('/api/v1/documents/$id/url');
+    return r.data!['url'] as String;
+  }
+
   Future<Prescription> get(String id) async {
     final r = await _dio.get<Map<String, dynamic>>('/api/v1/prescriptions/$id');
     return Prescription.fromJson(r.data!);
@@ -129,3 +161,23 @@ final prescriptionsProvider = FutureProvider.autoDispose<List<Prescription>>((
   if (!AppConfig.hasSupabase) return const [];
   return ref.watch(rxApiProvider).list();
 });
+
+class ReportResult {
+  ReportResult.fromJson(Map<String, dynamic> j)
+    : id = j['id'] as String,
+      explanation = j['explanation'] as String?,
+      tests = [for (final t in (j['tests'] as List? ?? const [])) t as String],
+      docDate = j['doc_date'] == null
+          ? null
+          : DateTime.tryParse(j['doc_date'] as String),
+      proposals = [
+        for (final p in (j['proposals'] as List? ?? const []))
+          ProposedAction.fromJson(Map<String, dynamic>.from(p as Map)),
+      ];
+
+  final String id;
+  final String? explanation;
+  final List<String> tests;
+  final DateTime? docDate;
+  final List<ProposedAction> proposals;
+}

@@ -81,6 +81,9 @@ async def execute_action(db: SupabaseREST, user_id: str, action: dict) -> dict:
         if not rows:
             raise ActionError("step_not_found")
         result = {"journey_step_id": rows[0]["id"], "status": rows[0]["status"]}
+        if p.get("document_id"):  # a report completed this step: link them
+            await db.update("prescriptions", {"id": f"eq.{p['document_id']}"}, {"journey_step_id": p["step_id"]})
+            result["document_id"] = p["document_id"]
     elif kind == "create_reminder":
         when = datetime.fromisoformat(p["scheduled_at"]).replace(tzinfo=IST)
         rows = await db.insert(

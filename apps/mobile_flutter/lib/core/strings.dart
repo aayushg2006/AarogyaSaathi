@@ -1228,6 +1228,100 @@ const _s = <String, Map<AppLang, String>>{
     AppLang.en: 'night',
     AppLang.mr: 'रात्री',
   },
+  'report.add': {
+    AppLang.hi: 'रिपोर्ट जोड़ें',
+    AppLang.hiLatn: 'Report jodein',
+    AppLang.en: 'Add a lab report',
+    AppLang.mr: 'रिपोर्ट जोडा',
+  },
+  'report.reading': {
+    AppLang.hi: 'रिपोर्ट देख रहे हैं…',
+    AppLang.hiLatn: 'Report dekh rahe hain…',
+    AppLang.en: 'Reading the report…',
+    AppLang.mr: 'रिपोर्ट पाहत आहोत…',
+  },
+  'report.title': {
+    AppLang.hi: 'रिपोर्ट',
+    AppLang.hiLatn: 'Report',
+    AppLang.en: 'Report',
+    AppLang.mr: 'रिपोर्ट',
+  },
+  'report.tests': {
+    AppLang.hi: 'इसमें ये टेस्ट हैं',
+    AppLang.hiLatn: 'Ismein ye tests hain',
+    AppLang.en: 'Tests in this report',
+    AppLang.mr: 'यात हे टेस्ट आहेत',
+  },
+  'report.lab': {
+    AppLang.hi: 'लैब',
+    AppLang.hiLatn: 'Lab',
+    AppLang.en: 'Lab',
+    AppLang.mr: 'लॅब',
+  },
+  'report.date': {
+    AppLang.hi: 'तारीख़',
+    AppLang.hiLatn: 'Tareekh',
+    AppLang.en: 'Date',
+    AppLang.mr: 'तारीख',
+  },
+  'report.doctorNote': {
+    AppLang.hi:
+        'रिपोर्ट के नतीजे अपने डॉक्टर को दिखाएँ। यह ऐप नतीजों का मतलब नहीं बताता।',
+    AppLang.hiLatn:
+        'Report ke nateeje apne doctor ko dikhayein. Yeh app nateejon ka matlab nahi batata.',
+    AppLang.en:
+        'Show the results to your doctor. This app does not interpret results.',
+    AppLang.mr:
+        'रिपोर्टचे निकाल डॉक्टरांना दाखवा. हे ॲप निकालांचा अर्थ सांगत नाही.',
+  },
+  'report.markDone': {
+    AppLang.hi: 'ये कदम पूरे करें और रिपोर्ट जोड़ें?',
+    AppLang.hiLatn: 'Ye kadam poore karein aur report jodein?',
+    AppLang.en: 'Mark these steps done and attach the report?',
+    AppLang.mr: 'या पायऱ्या पूर्ण करून रिपोर्ट जोडायचा?',
+  },
+  'report.saved': {
+    AppLang.hi: 'रिपोर्ट सेव हो गई',
+    AppLang.hiLatn: 'Report save ho gayi',
+    AppLang.en: 'Report saved',
+    AppLang.mr: 'रिपोर्ट सेव्ह झाला',
+  },
+  'report.err.notReport': {
+    AppLang.hi: 'यह मेडिकल रिपोर्ट नहीं लग रही।',
+    AppLang.hiLatn: 'Yeh medical report nahi lag rahi.',
+    AppLang.en: 'This does not look like a medical report.',
+    AppLang.mr: 'हा वैद्यकीय रिपोर्ट वाटत नाही.',
+  },
+  'report.linked': {
+    AppLang.hi: 'सफ़र के कदम से जुड़ी',
+    AppLang.hiLatn: 'Safar ke kadam se judi',
+    AppLang.en: 'Linked to a journey step',
+    AppLang.mr: 'प्रवासाच्या पायरीशी जोडले',
+  },
+  'doc.open': {
+    AppLang.hi: 'असली कागज़ देखें',
+    AppLang.hiLatn: 'Asli kaagaz dekhein',
+    AppLang.en: 'View the original',
+    AppLang.mr: 'मूळ कागद पहा',
+  },
+  'records.all': {
+    AppLang.hi: 'सब',
+    AppLang.hiLatn: 'Sab',
+    AppLang.en: 'All',
+    AppLang.mr: 'सर्व',
+  },
+  'records.rx': {
+    AppLang.hi: 'पर्चे',
+    AppLang.hiLatn: 'Parche',
+    AppLang.en: 'Prescriptions',
+    AppLang.mr: 'चिठ्ठ्या',
+  },
+  'records.reports': {
+    AppLang.hi: 'रिपोर्ट',
+    AppLang.hiLatn: 'Reports',
+    AppLang.en: 'Reports',
+    AppLang.mr: 'रिपोर्ट',
+  },
 };
 
 String tr(AppLang lang, String key) =>

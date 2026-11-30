@@ -30,3 +30,18 @@ async def download(settings: Settings, token: str, path: str) -> bytes:
     if resp.status_code >= 400:
         raise StorageError(f"download http {resp.status_code}")
     return resp.content
+
+
+async def signed_url(settings: Settings, token: str, path: str, expires_in: int = 600) -> str:
+    base = settings.supabase_url.rstrip("/")
+    resp = await shared_client().post(
+        f"{base}/storage/v1/object/sign/{BUCKET}/{path}",
+        json={"expiresIn": expires_in},
+        headers=_headers(settings, token, "application/json"),
+    )
+    if resp.status_code >= 400:
+        raise StorageError(f"sign http {resp.status_code}")
+    signed = resp.json().get("signedURL") or resp.json().get("signedUrl")
+    if not signed:
+        raise StorageError("sign: unexpected response")
+    return f"{base}/storage/v1{signed}" if signed.startswith("/") else signed

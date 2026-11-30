@@ -48,6 +48,17 @@ class PrescriptionRead(BaseModel):
     )
 
 
+class ReportRead(BaseModel):
+    """A lab/imaging report: what it is, never what the values mean."""
+
+    is_medical_report: bool
+    lab_name: ReadField
+    report_date: ReadField = Field(description="As written, e.g. 01/12/2026.")
+    report_date_iso: str | None = Field(None, description="YYYY-MM-DD only if a full date is written.")
+    test_names: list[ReadField] = Field(default_factory=list, max_length=20)
+    explanation: str = Field(description="What kind of report this is and which tests it covers. No values.")
+
+
 class ItemReview(BaseModel):
     item_id: str = Field(pattern=r"^[0-9a-fA-F-]{36}$")
     action: Literal["confirm", "edit", "unclear"]

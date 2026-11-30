@@ -27,7 +27,9 @@ ITEM_FIELDS = (
     "id,item_group,item_index,field_key,extracted_text,normalized_text,confidence,"
     "field_status,user_confirmed_text,reviewed_at"
 )
-RX_FIELDS = "id,created_at,status,mime_type,explanation,explanation_language,reviewed_at"
+RX_FIELDS = (
+    "id,created_at,status,mime_type,explanation,explanation_language,reviewed_at,doc_type,doc_date,journey_step_id"
+)
 
 MAGIC = [
     (b"\xff\xd8\xff", "image/jpeg", "jpg"),
@@ -162,7 +164,9 @@ async def reanalyze(
 
 @router.get("")
 async def list_prescriptions(
-    user: CurrentUser = Depends(get_current_user), settings: Settings = Depends(get_settings)
+    doc_type: str | None = None,
+    user: CurrentUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
 ) -> dict:
     db = SupabaseREST(settings, user.token)
     rows = await db.select(
@@ -171,6 +175,7 @@ async def list_prescriptions(
             "select": f"{RX_FIELDS},prescription_items(item_group,item_index,field_status)",
             "order": "created_at.desc",
             "limit": "30",
+            **({"doc_type": f"eq.{doc_type}"} if doc_type in {"prescription", "report", "other"} else {}),
         },
     )
     for r in rows:
