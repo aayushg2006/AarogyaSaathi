@@ -98,7 +98,15 @@ class TodayScreen extends ConsumerWidget {
                         if (next.kind == 'test')
                           Expanded(
                             child: OutlinedButton.icon(
-                              onPressed: () => context.go('/find'),
+                              onPressed: () => context.go(
+                                Uri(
+                                  path: '/find',
+                                  queryParameters: {
+                                    'kind': 'lab',
+                                    'test': next.title,
+                                  },
+                                ).toString(),
+                              ),
                               icon: const Icon(Icons.place_outlined),
                               label: Text(tr(lang, 'tab.find')),
                             ),

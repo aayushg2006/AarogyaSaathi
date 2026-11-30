@@ -87,6 +87,8 @@ class VoiceApi {
     String message, {
     required String conversationId,
     String? language, // spoken language; null = server decides from the text
+    double? lat,
+    double? lng,
   }) async {
     final r = await _dio.post<Map<String, dynamic>>(
       '/api/v1/chat',
@@ -94,6 +96,8 @@ class VoiceApi {
         'message': message,
         'conversation_id': conversationId,
         'language': ?language,
+        'lat': ?lat,
+        'lng': ?lng,
       },
     );
     return ChatReply.fromJson(r.data!);
@@ -106,10 +110,20 @@ class VoiceApi {
       _dio.post<void>('/api/v1/actions/$actionId/reject');
 
   /// WAV bytes of the spoken reply (Sarvam Bulbul).
-  Future<Uint8List> speak(String text, String language) async {
+  Future<Uint8List> speak(
+    String text,
+    String language, {
+    String speaker = 'female',
+    double pace = 0.95,
+  }) async {
     final r = await _dio.post<List<int>>(
       '/api/v1/voice/speak',
-      data: {'text': text, 'language': language},
+      data: {
+        'text': text,
+        'language': language,
+        'speaker': speaker,
+        'pace': pace,
+      },
       options: Options(responseType: ResponseType.bytes),
     );
     return Uint8List.fromList(r.data ?? const []);

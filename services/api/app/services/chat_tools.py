@@ -9,6 +9,7 @@ import re
 from datetime import date, datetime
 from typing import Any
 
+from ..services import places
 from ..services.geo import rank_by_distance
 from ..services.supabase_rest import SupabaseREST
 
@@ -222,17 +223,30 @@ class ChatToolbox:
         if facility_type:
             params["facility_type"] = f"eq.{facility_type}"
         rows = await self.db.select("facilities", params)
+        nearby: list[dict] = []
         if self.lat is not None and self.lng is not None:
-            rows = rank_by_distance(rows, self.lat, self.lng, radius_km=15, limit=5)
+            rows = rank_by_distance(rows, self.lat, self.lng, radius_km=15, limit=3)
             location_note = "distance_km is approximate straight-line distance"
+            kind = {"diagnostic_lab": "lab", "hospital": "hospital", "clinic": "clinic", "pharmacy": "pharmacy"}.get(
+                facility_type or "diagnostic_lab", "lab"
+            )
+            try:  # real places near the patient (OpenStreetMap)
+                nearby = await places.search(self.lat, self.lng, kind, radius_km=5, limit=5)
+            except places.PlacesError:
+                nearby = []
         else:
             rows = rows[:5]
-            location_note = "patient location unknown; no distances"
+            location_note = "patient location unknown; no distances. Suggest opening the Find (Khojein) tab."
         return {
+            "nearby_openstreetmap": [
+                {k: p[k] for k in ("name", "kind", "distance_km", "address", "phone")} for p in nearby
+            ],
             "facilities": rows,
-            "count": len(rows),
+            "count": len(rows) + len(nearby),
             "notes": [
                 location_note,
+                "nearby_openstreetmap entries are real places listed on OpenStreetMap; which tests they offer "
+                "is NOT known — never say a place offers a specific test unless its listed services say so.",
                 "Listed services are from our directory; availability, timings and prices are NOT verified. "
                 "Tell the patient to call the centre to confirm.",
                 "Records with is_demo=true are fictional demo data and must be called DEMO.",

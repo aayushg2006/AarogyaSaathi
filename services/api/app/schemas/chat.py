@@ -39,3 +39,5 @@ class ChatResponse(BaseModel):
 class SpeakRequest(BaseModel):
     text: str = Field(min_length=1, max_length=2500)
     language: str = "hi"
+    speaker: Literal["female", "male"] = "female"
+    pace: float = Field(0.95, ge=0.7, le=1.3)

@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../../core/settings.dart';
 import '../journey/journey_models.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -197,7 +198,12 @@ class _RxReviewScreenState extends ConsumerState<RxReviewScreen> {
     try {
       final wav = await ref
           .read(voiceApiProvider)
-          .speak(rx!.explanation!, rx.explanationLanguage ?? _lang.code);
+          .speak(
+            rx!.explanation!,
+            rx.explanationLanguage ?? _lang.code,
+            speaker: ref.read(settingsProvider).speaker,
+            pace: ref.read(settingsProvider).pace,
+          );
       await _player.setAudioSource(
         AudioSource.uri(Uri.dataFromBytes(wav, mimeType: 'audio/wav')),
       );

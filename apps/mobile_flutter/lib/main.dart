@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'core/settings.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -30,6 +31,7 @@ Future<void> main() async {
       systemNavigationBarIconBrightness: Brightness.dark,
     ),
   );
+  SettingsNotifier.initial = await loadSettings();
   final savedLang = await loadSavedLang();
   if (savedLang != null) LangNotifier.initial = savedLang;
   final gate = SessionGate(languageChosen: savedLang != null);
@@ -41,13 +43,14 @@ Future<void> main() async {
   );
 }
 
-class AarogyaSaathiApp extends StatelessWidget {
+class AarogyaSaathiApp extends ConsumerWidget {
   const AarogyaSaathiApp({super.key, required this.router});
 
   final GoRouter router;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final textScale = ref.watch(settingsProvider).textScale;
     return MaterialApp.router(
       title: 'Aarogya-Saathi',
       debugShowCheckedModeBanner: false,
@@ -56,9 +59,10 @@ class AarogyaSaathiApp extends StatelessWidget {
       // Older users often raise system font size; honour it but keep layouts intact.
       builder: (context, child) {
         final mq = MediaQuery.of(context);
+        // Settings text size is the floor; system size can go up to 1.4x.
         final scale = mq.textScaler.clamp(
-          minScaleFactor: 1.0,
-          maxScaleFactor: 1.4,
+          minScaleFactor: textScale,
+          maxScaleFactor: textScale > 1.4 ? textScale : 1.4,
         );
         return MediaQuery(
           data: mq.copyWith(textScaler: scale),

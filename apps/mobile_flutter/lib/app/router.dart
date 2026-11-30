@@ -8,6 +8,7 @@ import '../features/journey/journey_screen.dart';
 import '../features/onboarding/language_screen.dart';
 import '../features/onboarding/phone_screen.dart';
 import '../features/onboarding/profile_setup_screen.dart';
+import '../features/onboarding/welcome_screen.dart';
 import '../features/prescriptions/records_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/voice/voice_screen.dart';
@@ -16,7 +17,7 @@ import 'shell.dart';
 /// Where each gate state must land. null = anywhere outside onboarding.
 String? _requiredPath(GateState s) => switch (s) {
   GateState.loading => '/loading',
-  GateState.needsLanguage => '/onboarding/language',
+  GateState.needsLanguage => '/onboarding/welcome',
   GateState.signedOut => '/onboarding/phone',
   GateState.needsProfile => '/onboarding/profile',
   GateState.demo || GateState.ready => null,
@@ -28,13 +29,23 @@ GoRouter buildRouter(SessionGate gate) => GoRouter(
   redirect: (context, state) {
     final here = state.matchedLocation;
     final required = _requiredPath(gate.state);
-    if (required != null) return here == required ? null : required;
+    if (required != null) {
+      // The welcome screen leads to the language choice; both are allowed before it is saved.
+      if (required == '/onboarding/welcome' && here == '/onboarding/language') {
+        return null;
+      }
+      return here == required ? null : required;
+    }
     // Signed in (or demo): keep people out of onboarding and the loading page.
     if (here.startsWith('/onboarding') || here == '/loading') return '/today';
     return null;
   },
   routes: [
     GoRoute(path: '/loading', builder: (_, _) => const _LoadingScreen()),
+    GoRoute(
+      path: '/onboarding/welcome',
+      builder: (_, _) => const WelcomeScreen(),
+    ),
     GoRoute(
       path: '/onboarding/language',
       builder: (_, _) => const LanguageScreen(),
@@ -64,7 +75,14 @@ GoRouter buildRouter(SessionGate gate) => GoRouter(
         ),
         StatefulShellBranch(
           routes: [
-            GoRoute(path: '/find', builder: (_, _) => const FindScreen()),
+            GoRoute(
+              path: '/find',
+              builder: (_, state) => FindScreen(
+                key: ValueKey(state.uri.query),
+                initialKind: state.uri.queryParameters['kind'],
+                forTest: state.uri.queryParameters['test'],
+              ),
+            ),
           ],
         ),
       ],

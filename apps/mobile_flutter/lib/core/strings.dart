@@ -833,6 +833,313 @@ const _s = <String, Map<AppLang, String>>{
     AppLang.en: 'Done',
     AppLang.mr: 'पूर्ण',
   },
+  'welcome.title': {
+    AppLang.hi: 'अपना पर्चा समझें। पास में इलाज खोजें।',
+    AppLang.hiLatn: 'Apna parcha samjhein. Paas mein ilaaj khojein.',
+    AppLang.en: 'Understand your prescription. Find care nearby.',
+    AppLang.mr: 'तुमची चिठ्ठी समजून घ्या. जवळ उपचार शोधा.',
+  },
+  'welcome.f1': {
+    AppLang.hi: 'पर्चे की फ़ोटो लें',
+    AppLang.hiLatn: 'Parche ki photo lein',
+    AppLang.en: 'Take a photo of your prescription',
+    AppLang.mr: 'चिठ्ठीचा फोटो काढा',
+  },
+  'welcome.f2': {
+    AppLang.hi: 'अपनी भाषा में बोलकर पूछें',
+    AppLang.hiLatn: 'Apni bhasha mein bolkar poochhein',
+    AppLang.en: 'Ask questions in your language',
+    AppLang.mr: 'तुमच्या भाषेत बोलून विचारा',
+  },
+  'welcome.f3': {
+    AppLang.hi: 'नक्शे पर पास के लैब, अस्पताल, दवा दुकान',
+    AppLang.hiLatn: 'Naqshe par paas ke lab, hospital, chemist',
+    AppLang.en: 'See labs, hospitals and pharmacies on a map',
+    AppLang.mr: 'नकाशावर जवळच्या लॅब, रुग्णालये, औषध दुकाने',
+  },
+  'welcome.note': {
+    AppLang.hi:
+        'आरोग्य साथी डॉक्टर की जगह नहीं लेता और इलाज की सलाह नहीं देता।',
+    AppLang.hiLatn:
+        'Aarogya-Saathi doctor ki jagah nahi leta aur ilaaj ki salah nahi deta.',
+    AppLang.en:
+        'Aarogya-Saathi does not give medical advice or replace your doctor.',
+    AppLang.mr:
+        'आरोग्य साथी डॉक्टरांची जागा घेत नाही आणि उपचाराचा सल्ला देत नाही.',
+  },
+  'welcome.start': {
+    AppLang.hi: 'शुरू करें',
+    AppLang.hiLatn: 'Shuru karein',
+    AppLang.en: 'Get started',
+    AppLang.mr: 'सुरू करा',
+  },
+  'welcome.language': {
+    AppLang.hi: 'भाषा',
+    AppLang.hiLatn: 'Bhasha',
+    AppLang.en: 'Language',
+    AppLang.mr: 'भाषा',
+  },
+  'find.useGps': {
+    AppLang.hi: 'मेरी लोकेशन इस्तेमाल करें',
+    AppLang.hiLatn: 'Meri location use karein',
+    AppLang.en: 'Use my location',
+    AppLang.mr: 'माझे लोकेशन वापरा',
+  },
+  'find.typeArea': {
+    AppLang.hi: 'इलाका या पिन कोड लिखें',
+    AppLang.hiLatn: 'Ilaaka ya pin code likhein',
+    AppLang.en: 'Type an area or PIN code',
+    AppLang.mr: 'परिसर किंवा पिन कोड लिहा',
+  },
+  'find.near': {
+    AppLang.hi: 'पास में:',
+    AppLang.hiLatn: 'Paas mein:',
+    AppLang.en: 'Near:',
+    AppLang.mr: 'जवळ:',
+  },
+  'find.change': {
+    AppLang.hi: 'बदलें',
+    AppLang.hiLatn: 'Badlein',
+    AppLang.en: 'Change',
+    AppLang.mr: 'बदला',
+  },
+  'find.kind.lab': {
+    AppLang.hi: 'लैब',
+    AppLang.hiLatn: 'Lab',
+    AppLang.en: 'Labs',
+    AppLang.mr: 'लॅब',
+  },
+  'find.kind.hospital': {
+    AppLang.hi: 'अस्पताल',
+    AppLang.hiLatn: 'Hospital',
+    AppLang.en: 'Hospitals',
+    AppLang.mr: 'रुग्णालये',
+  },
+  'find.kind.clinic': {
+    AppLang.hi: 'क्लिनिक',
+    AppLang.hiLatn: 'Clinic',
+    AppLang.en: 'Clinics',
+    AppLang.mr: 'क्लिनिक',
+  },
+  'find.kind.pharmacy': {
+    AppLang.hi: 'दवा दुकान',
+    AppLang.hiLatn: 'Chemist',
+    AppLang.en: 'Pharmacies',
+    AppLang.mr: 'औषध दुकान',
+  },
+  'find.forTest': {
+    AppLang.hi: 'इस टेस्ट के लिए:',
+    AppLang.hiLatn: 'Is test ke liye:',
+    AppLang.en: 'For this test:',
+    AppLang.mr: 'या टेस्टसाठी:',
+  },
+  'find.note': {
+    AppLang.hi:
+        'OpenStreetMap पर दर्ज। टेस्ट, समय और दाम पक्के नहीं — जाने से पहले फ़ोन करें।',
+    AppLang.hiLatn:
+        'OpenStreetMap par darj. Test, samay aur daam pakke nahi — jaane se pehle phone karein.',
+    AppLang.en:
+        'Listed on OpenStreetMap. Tests, timings and prices are not verified — please call before going.',
+    AppLang.mr:
+        'OpenStreetMap वर नोंद. टेस्ट, वेळ आणि किंमत खात्रीशीर नाही — जाण्यापूर्वी फोन करा.',
+  },
+  'find.approx': {
+    AppLang.hi: 'लगभग',
+    AppLang.hiLatn: 'Lagbhag',
+    AppLang.en: 'approx.',
+    AppLang.mr: 'सुमारे',
+  },
+  'find.call': {
+    AppLang.hi: 'फ़ोन करें',
+    AppLang.hiLatn: 'Call karein',
+    AppLang.en: 'Call',
+    AppLang.mr: 'फोन करा',
+  },
+  'find.directions': {
+    AppLang.hi: 'रास्ता',
+    AppLang.hiLatn: 'Raasta',
+    AppLang.en: 'Directions',
+    AppLang.mr: 'रस्ता',
+  },
+  'find.none': {
+    AppLang.hi: 'इस इलाके में कुछ नहीं मिला। दूरी बढ़ाएँ या दूसरा इलाका लिखें।',
+    AppLang.hiLatn:
+        'Is ilaake mein kuch nahi mila. Doori badhayein ya doosra ilaaka likhein.',
+    AppLang.en: 'Nothing found here. Try a bigger distance or another area.',
+    AppLang.mr:
+        'या परिसरात काही सापडले नाही. अंतर वाढवा किंवा दुसरा परिसर लिहा.',
+  },
+  'find.noPhone': {
+    AppLang.hi: 'फ़ोन नंबर दर्ज नहीं',
+    AppLang.hiLatn: 'Phone number darj nahi',
+    AppLang.en: 'No phone listed',
+    AppLang.mr: 'फोन नंबर नोंदलेला नाही',
+  },
+  'find.permission': {
+    AppLang.hi: 'लोकेशन की अनुमति नहीं मिली। इलाका लिखकर खोजें।',
+    AppLang.hiLatn: 'Location ki anumati nahi mili. Ilaaka likhkar khojein.',
+    AppLang.en: 'Location permission was not given. Type an area instead.',
+    AppLang.mr: 'लोकेशनची परवानगी मिळाली नाही. परिसर लिहून शोधा.',
+  },
+  'find.searching': {
+    AppLang.hi: 'खोज रहे हैं…',
+    AppLang.hiLatn: 'Khoj rahe hain…',
+    AppLang.en: 'Searching…',
+    AppLang.mr: 'शोधत आहोत…',
+  },
+  'find.unavailable': {
+    AppLang.hi: 'नक्शे की सेवा अभी नहीं मिल रही। थोड़ी देर बाद कोशिश करें।',
+    AppLang.hiLatn:
+        'Naqshe ki seva abhi nahi mil rahi. Thodi der baad koshish karein.',
+    AppLang.en: 'The map service is not responding. Please try again shortly.',
+    AppLang.mr: 'नकाशा सेवा आत्ता मिळत नाही. थोड्या वेळाने प्रयत्न करा.',
+  },
+  'find.radius': {
+    AppLang.hi: 'दूरी',
+    AppLang.hiLatn: 'Doori',
+    AppLang.en: 'Distance',
+    AppLang.mr: 'अंतर',
+  },
+  'find.osm': {
+    AppLang.hi: 'OpenStreetMap',
+    AppLang.hiLatn: 'OpenStreetMap',
+    AppLang.en: 'OpenStreetMap',
+    AppLang.mr: 'OpenStreetMap',
+  },
+  'settings.title': {
+    AppLang.hi: 'सेटिंग्स',
+    AppLang.hiLatn: 'Settings',
+    AppLang.en: 'Settings',
+    AppLang.mr: 'सेटिंग्ज',
+  },
+  'settings.profile': {
+    AppLang.hi: 'मेरी जानकारी',
+    AppLang.hiLatn: 'Meri jaankari',
+    AppLang.en: 'My details',
+    AppLang.mr: 'माझी माहिती',
+  },
+  'settings.editProfile': {
+    AppLang.hi: 'जानकारी बदलें',
+    AppLang.hiLatn: 'Jaankari badlein',
+    AppLang.en: 'Edit my details',
+    AppLang.mr: 'माहिती बदला',
+  },
+  'settings.display': {
+    AppLang.hi: 'दिखावट',
+    AppLang.hiLatn: 'Dikhawat',
+    AppLang.en: 'Display',
+    AppLang.mr: 'दिसणे',
+  },
+  'settings.textSize': {
+    AppLang.hi: 'अक्षर का आकार',
+    AppLang.hiLatn: 'Akshar ka aakaar',
+    AppLang.en: 'Text size',
+    AppLang.mr: 'अक्षरांचा आकार',
+  },
+  'settings.voice': {
+    AppLang.hi: 'आवाज़',
+    AppLang.hiLatn: 'Awaaz',
+    AppLang.en: 'Voice',
+    AppLang.mr: 'आवाज',
+  },
+  'settings.spoken': {
+    AppLang.hi: 'जवाब बोलकर सुनाएँ',
+    AppLang.hiLatn: 'Jawab bolkar sunayein',
+    AppLang.en: 'Read replies aloud',
+    AppLang.mr: 'उत्तर बोलून ऐकवा',
+  },
+  'settings.speaker': {
+    AppLang.hi: 'आवाज़ का प्रकार',
+    AppLang.hiLatn: 'Awaaz ka prakaar',
+    AppLang.en: 'Voice type',
+    AppLang.mr: 'आवाजाचा प्रकार',
+  },
+  'settings.female': {
+    AppLang.hi: 'महिला',
+    AppLang.hiLatn: 'Mahila',
+    AppLang.en: 'Female',
+    AppLang.mr: 'स्त्री',
+  },
+  'settings.male': {
+    AppLang.hi: 'पुरुष',
+    AppLang.hiLatn: 'Purush',
+    AppLang.en: 'Male',
+    AppLang.mr: 'पुरुष',
+  },
+  'settings.pace': {
+    AppLang.hi: 'बोलने की रफ़्तार',
+    AppLang.hiLatn: 'Bolne ki raftaar',
+    AppLang.en: 'Speaking speed',
+    AppLang.mr: 'बोलण्याचा वेग',
+  },
+  'settings.slow': {
+    AppLang.hi: 'धीमी',
+    AppLang.hiLatn: 'Dheemi',
+    AppLang.en: 'Slow',
+    AppLang.mr: 'हळू',
+  },
+  'settings.normal': {
+    AppLang.hi: 'सामान्य',
+    AppLang.hiLatn: 'Saamaanya',
+    AppLang.en: 'Normal',
+    AppLang.mr: 'सामान्य',
+  },
+  'settings.fast': {
+    AppLang.hi: 'तेज़',
+    AppLang.hiLatn: 'Tez',
+    AppLang.en: 'Fast',
+    AppLang.mr: 'जलद',
+  },
+  'settings.handsFree': {
+    AppLang.hi: 'माइक अपने-आप खुले',
+    AppLang.hiLatn: 'Mic apne-aap khule',
+    AppLang.en: 'Open the mic automatically',
+    AppLang.mr: 'माइक आपोआप उघडा',
+  },
+  'settings.pause': {
+    AppLang.hi: 'चुप रहने पर भेजें (सेकंड)',
+    AppLang.hiLatn: 'Chup rehne par bhejein (second)',
+    AppLang.en: 'Send after a pause of (seconds)',
+    AppLang.mr: 'थांबल्यावर पाठवा (सेकंद)',
+  },
+  'settings.reminders': {
+    AppLang.hi: 'रिमाइंडर',
+    AppLang.hiLatn: 'Reminder',
+    AppLang.en: 'Reminders',
+    AppLang.mr: 'रिमाइंडर',
+  },
+  'settings.reminderTime': {
+    AppLang.hi: 'रिमाइंडर का समय',
+    AppLang.hiLatn: 'Reminder ka samay',
+    AppLang.en: 'Default reminder time',
+    AppLang.mr: 'रिमाइंडरची वेळ',
+  },
+  'settings.location': {
+    AppLang.hi: 'लोकेशन',
+    AppLang.hiLatn: 'Location',
+    AppLang.en: 'Location',
+    AppLang.mr: 'लोकेशन',
+  },
+  'settings.useGps': {
+    AppLang.hi: 'खोज के लिए GPS इस्तेमाल करें',
+    AppLang.hiLatn: 'Khoj ke liye GPS use karein',
+    AppLang.en: 'Use GPS for search',
+    AppLang.mr: 'शोधासाठी GPS वापरा',
+  },
+  'settings.saved': {
+    AppLang.hi: 'सेव हो गया',
+    AppLang.hiLatn: 'Save ho gaya',
+    AppLang.en: 'Saved',
+    AppLang.mr: 'सेव्ह झाले',
+  },
+  'settings.about': {
+    AppLang.hi: 'यह ऐप डॉक्टर की जगह नहीं है। आपातकाल में 112 पर कॉल करें।',
+    AppLang.hiLatn:
+        'Yeh app doctor ki jagah nahi hai. Emergency mein 112 par call karein.',
+    AppLang.en: 'This app does not replace a doctor. In an emergency call 112.',
+    AppLang.mr:
+        'हे ॲप डॉक्टरांची जागा घेत नाही. आपत्कालीन स्थितीत 112 वर कॉल करा.',
+  },
 };
 
 String tr(AppLang lang, String key) =>

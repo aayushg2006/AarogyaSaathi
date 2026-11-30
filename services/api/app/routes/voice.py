@@ -70,7 +70,7 @@ async def speak(
     if req.language not in SUPPORTED_LANGUAGES:
         raise HTTPException(422, detail="unsupported_language")
     try:
-        audio = await synthesize(settings, req.text, req.language)
+        audio = await synthesize(settings, req.text, req.language, speaker=req.speaker, pace=req.pace)
     except TTSError as exc:
         detail = "key_not_set" if str(exc) == "key_not_set" else "tts_unavailable"
         raise HTTPException(503, detail=detail) from exc

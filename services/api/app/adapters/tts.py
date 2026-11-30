@@ -20,7 +20,17 @@ class TTSError(Exception):
     pass
 
 
-async def synthesize(settings: Settings, text: str, language: str, client: httpx.AsyncClient | None = None) -> bytes:
+SPEAKERS = {"male": "rahul"}  # bulbul:v3 voice names; "female" uses SARVAM_TTS_SPEAKER
+
+
+async def synthesize(
+    settings: Settings,
+    text: str,
+    language: str,
+    client: httpx.AsyncClient | None = None,
+    speaker: str = "female",
+    pace: float = 0.95,
+) -> bytes:
     """Returns WAV bytes."""
     if not settings.sarvam_api_key:
         raise TTSError("key_not_set")
@@ -28,8 +38,8 @@ async def synthesize(settings: Settings, text: str, language: str, client: httpx
         "text": text[:MAX_CHARS],
         "language_code": TTS_LANGUAGE.get(language, "hi-IN"),
         "model": settings.sarvam_tts_model,
-        "speaker": settings.sarvam_tts_speaker,
-        "pace": 0.95,  # a little slower for older listeners
+        "speaker": SPEAKERS.get(speaker, settings.sarvam_tts_speaker),
+        "pace": pace,  # default 0.95: a little slower for older listeners
         "output_audio_codec": "wav",
     }
     own = client is None

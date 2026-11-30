@@ -1,0 +1,83 @@
+"""OpenStreetMap search: shaping, ranking, caching, and failure handling (no network)."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.services import places
+
+FAKE = [
+    {
+        "osm_type": "node",
+        "osm_id": 1,
+        "name": "Shukla Diagnostic Centre",
+        "type": "clinic",
+        "lat": "19.2300",
+        "lon": "72.8580",
+        "display_name": "Shukla Diagnostic Centre, S V Road, Borivali, Mumbai",
+        "extratags": {"phone": "+91 22 0000 0000"},
+    },
+    {
+        "osm_type": "node",
+        "osm_id": 2,
+        "name": "City Hospital",
+        "type": "hospital",
+        "lat": "19.2500",
+        "lon": "72.8600",
+        "display_name": "City Hospital, Dahisar, Mumbai",
+        "extratags": {},
+    },
+    {
+        "osm_type": "node",
+        "osm_id": 1,
+        "name": "Shukla Diagnostic Centre",
+        "type": "clinic",
+        "lat": "19.2300",
+        "lon": "72.8580",
+        "display_name": "dup",
+        "extratags": {},
+    },
+    {"osm_type": "way", "osm_id": 3, "name": "", "type": "clinic", "lat": "19.23", "lon": "72.85", "display_name": "x"},
+]
+
+
+@pytest.fixture(autouse=True)
+def fake_nominatim(monkeypatch):
+    calls = []
+
+    async def fake(path, params):
+        calls.append((path, params.get("q")))
+        return FAKE
+
+    places._cache.clear()
+    monkeypatch.setattr(places, "_nominatim", fake)
+    return calls
+
+
+async def test_lab_search_dedups_ranks_labs_first_and_skips_unnamed(fake_nominatim):
+    out = await places.search(19.2290, 72.8573, "lab", radius_km=5)
+    assert [r["name"] for r in out] == ["Shukla Diagnostic Centre", "City Hospital"]
+    assert out[0]["kind"] == "lab" and out[0]["phone"] and out[0]["source"] == "openstreetmap"
+    assert out[0]["address"].startswith("S V Road")
+
+
+async def test_results_are_cached(fake_nominatim):
+    await places.search(19.2290, 72.8573, "pharmacy")
+    n = len(fake_nominatim)
+    await places.search(19.2291, 72.8574, "pharmacy")  # same rounded cell
+    assert len(fake_nominatim) == n
+
+
+def test_route_reports_unavailable(monkeypatch):
+    async def boom(*a, **k):
+        raise places.PlacesError("down")
+
+    monkeypatch.setattr(places, "search", boom)
+    r = TestClient(app).get("/api/v1/places/search", params={"lat": 19.2, "lng": 72.8})
+    assert r.status_code == 503 and r.json()["error"]["code"] == "places_unavailable"
+
+
+def test_route_returns_note_and_attribution():
+    r = TestClient(app).get("/api/v1/places/search", params={"lat": 19.2290, "lng": 72.8573, "kind": "lab"})
+    body = r.json()
+    assert r.status_code == 200 and "not verified" in body["note"] and "OpenStreetMap" in body["attribution"]

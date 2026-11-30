@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../../core/settings.dart';
+import '../../core/location.dart';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -43,9 +45,9 @@ class VoiceScreen extends ConsumerStatefulWidget {
 
 class _VoiceScreenState extends ConsumerState<VoiceScreen> {
   static const _maxClip = Duration(seconds: 30); // Sarvam REST limit
-  static const _endOfTurnSilence = Duration(
-    seconds: 5,
-  ); // pause that ends a turn
+  // Pause that ends a turn comes from Settings (3 / 5 / 7 s).
+  Duration get _endOfTurnSilence =>
+      Duration(seconds: ref.read(settingsProvider).pauseSeconds);
   static const _noSpeechTimeout = Duration(
     seconds: 10,
   ); // stop if nobody speaks
@@ -72,13 +74,13 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
 
   /// Hands-free: the mic opens on arrival and again after each spoken reply.
   /// Turned off when the patient starts typing.
-  bool _handsFree = true;
+  late bool _handsFree = ref.read(settingsProvider).handsFree;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (AppConfig.hasSupabase) _startListening();
+      if (AppConfig.hasSupabase && _handsFree) _startListening();
     });
   }
 
@@ -228,10 +230,14 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
     });
     _scrollToEnd();
     try {
+      // Location (if already allowed) lets "kahan karwaun?" answer with real nearby places.
+      final here = await ref.read(locationProvider.notifier).quietPoint();
       final reply = await _api.chat(
         message,
         conversationId: _conversationId,
         language: language,
+        lat: here?.lat,
+        lng: here?.lng,
       );
       if (!mounted) return;
       setState(() {
@@ -240,7 +246,9 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
         _phase = VoicePhase.idle;
       });
       _scrollToEnd();
-      await _speak(reply.text, reply.language);
+      if (ref.read(settingsProvider).spokenReplies) {
+        await _speak(reply.text, reply.language);
+      }
       // Keep the conversation going hands-free, except after an emergency notice.
       if (mounted && _handsFree && reply.kind != 'emergency') {
         await _startListening();
@@ -284,7 +292,13 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
   /// Completes when playback ends, so listening never hears our own voice.
   Future<void> _speak(String text, String language) async {
     try {
-      final wav = await _api.speak(text, language);
+      final s = ref.read(settingsProvider);
+      final wav = await _api.speak(
+        text,
+        language,
+        speaker: s.speaker,
+        pace: s.pace,
+      );
       await _player.setAudioSource(
         AudioSource.uri(Uri.dataFromBytes(wav, mimeType: 'audio/wav')),
       );
