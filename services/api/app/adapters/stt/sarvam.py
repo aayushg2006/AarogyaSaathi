@@ -8,6 +8,8 @@ REST accepts at most 30 s of audio.
 """
 
 import json
+import logging
+import re
 import time
 
 import httpx
@@ -15,6 +17,8 @@ import httpx
 from ...config import Settings
 from ...schemas.voice import Transcript, VoiceContext
 from .base import STTError
+
+log = logging.getLogger("stt")
 
 # Our profile language -> Sarvam BCP-47 code.
 SARVAM_LANGUAGE = {"hi": "hi-IN", "hi-Latn": "hi-IN", "en": "en-IN", "mr": "mr-IN"}
@@ -43,11 +47,22 @@ def build_sarvam_form(audio_wav: bytes, context: VoiceContext, model: str) -> di
         "language_code": "unknown" if auto else SARVAM_LANGUAGE.get(context.language, "unknown"),
     }
     if model.startswith("saaras:v4"):
-        terms = [t.strip()[:MAX_KEYTERM_CHARS] for t in context.dictionary if t.strip()]
-        terms = list(dict.fromkeys(terms))[:MAX_KEYTERMS]
+        terms = list(dict.fromkeys(split_keyterms(context.dictionary)))[:MAX_KEYTERMS]
         if terms:
             form["keyterms"] = json.dumps(terms, ensure_ascii=False)
     return form
+
+
+def split_keyterms(raw: list[str]) -> list[str]:
+    """One hint per array item. Sarvam rejects any term containing a comma or semicolon, so
+    "Thyroid Profile (T3, T4, TSH)" becomes "Thyroid Profile", "T3", "T4", "TSH"."""
+    out = []
+    for t in raw:
+        for part in re.split(r"[,;()\[\]]", t or ""):
+            part = " ".join(part.split())[:MAX_KEYTERM_CHARS]
+            if part:
+                out.append(part)
+    return out
 
 
 class SarvamProvider:
@@ -57,18 +72,27 @@ class SarvamProvider:
         self._s = settings
         self._client = client
 
+    async def _post(self, client: httpx.AsyncClient, audio_wav: bytes, form: dict[str, str]) -> httpx.Response:
+        return await client.post(
+            self._s.sarvam_base_url.rstrip("/") + "/speech-to-text",
+            data=form,
+            files={"file": ("audio.wav", audio_wav, "audio/wav")},
+            headers={"api-subscription-key": self._s.sarvam_api_key},
+        )
+
     async def transcribe(self, audio_wav: bytes, context: VoiceContext) -> Transcript:
         if not self._s.sarvam_api_key:
             raise STTError("sarvam: key_not_set")
         start = time.perf_counter()
         client = self._client or httpx.AsyncClient(timeout=self._s.sarvam_timeout_seconds)
+        form = build_sarvam_form(audio_wav, context, self._s.sarvam_stt_model)
         try:
-            resp = await client.post(
-                self._s.sarvam_base_url.rstrip("/") + "/speech-to-text",
-                data=build_sarvam_form(audio_wav, context, self._s.sarvam_stt_model),
-                files={"file": ("audio.wav", audio_wav, "audio/wav")},
-                headers={"api-subscription-key": self._s.sarvam_api_key},
-            )
+            resp = await self._post(client, audio_wav, form)
+            if resp.status_code == 400 and "keyterms" in form:
+                # A hint Sarvam does not accept must never cost the patient their voice input.
+                log.warning("sarvam rejected keyterms; retrying without them")
+                form.pop("keyterms")
+                resp = await self._post(client, audio_wav, form)
         except httpx.HTTPError as exc:
             raise STTError(f"sarvam: network error {type(exc).__name__}") from exc
         finally:
