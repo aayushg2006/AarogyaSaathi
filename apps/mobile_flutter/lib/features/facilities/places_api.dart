@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api_client.dart';
+import 'osm_direct.dart';
 
 class Place {
   Place.fromJson(Map<String, dynamic> j)
@@ -39,13 +40,20 @@ class GeoHit {
 class PlacesApi {
   PlacesApi(this._ref);
   final Ref _ref;
+  final _direct = OsmDirect();
 
+  /// Phone -> OpenStreetMap directly first (works where our hosted server is
+  /// blocked by the public map service); our API is the fallback.
   Future<List<Place>> search(
     double lat,
     double lng,
     String kind, {
     double radiusKm = 5,
   }) async {
+    try {
+      final direct = await _direct.search(lat, lng, kind, radiusKm: radiusKm);
+      if (direct.isNotEmpty) return direct;
+    } catch (_) {}
     final r = await _ref
         .read(apiClientProvider)
         .get<Map<String, dynamic>>(
