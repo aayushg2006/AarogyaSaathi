@@ -349,3 +349,9 @@ async def test_duplicate_step_is_not_proposed_again():
     finally:
         ct.open_step_keys = original
     assert out["status"] == "already_in_journey" and db.tables["pending_actions"] == []
+
+
+def test_hinglish_symptom_sentence_is_hinglish():
+    from app.services.language import detect_language
+
+    assert detect_language("seene mein bahut dard", "hi") == "hi-Latn"
