@@ -175,6 +175,7 @@ async def list_prescriptions(
             "select": f"{RX_FIELDS},prescription_items(item_group,item_index,field_status)",
             "order": "created_at.desc",
             "limit": "30",
+            "user_id": f"eq.{user.id}",
             **({"doc_type": f"eq.{doc_type}"} if doc_type in {"prescription", "report", "other"} else {}),
         },
     )
@@ -254,11 +255,11 @@ async def review_prescription(
             {"id": f"eq.{rx_id}"},
             {"status": "partially_confirmed" if any_unclear else "confirmed", "reviewed_at": now},
         )
-        proposals = await _after_confirm(db, rx_id, items)
+        proposals = await _after_confirm(db, rx_id, items, user.id)
     return {**(await _detail(db, rx_id)), "proposals": proposals}
 
 
-async def _after_confirm(db: SupabaseREST, rx_id: str, items: list[dict]) -> list[dict]:
+async def _after_confirm(db: SupabaseREST, rx_id: str, items: list[dict], user_id: str) -> list[dict]:
     """Confirmed names -> speech key terms; tests/follow-up -> proposed journey steps."""
     confirmed = [
         i
@@ -285,7 +286,7 @@ async def _after_confirm(db: SupabaseREST, rx_id: str, items: list[dict]) -> lis
 
     conversation_id = f"rx-{rx_id}"
     proposals = []
-    already = await open_step_keys(db)  # don't propose a test that is already pending
+    already = await open_step_keys(db, user_id)  # don't propose a test that is already pending
     for i in confirmed:
         if i["item_group"] == "test" and i["field_key"] == "name":
             if same_step_key(i.get("user_confirmed_text") or "") in already:

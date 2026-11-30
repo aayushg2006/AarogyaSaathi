@@ -115,7 +115,7 @@ async def upload_report(
 
     # Propose "mark <step> done with this report" for open steps the report covers.
     proposals = []
-    open_steps = await open_step_keys(db)
+    open_steps = await open_step_keys(db, user.id)
     seen: set[str] = set()
     for name in tests:
         key = same_step_key(name)

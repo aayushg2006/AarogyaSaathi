@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../caregiver/caregiver.dart';
 import '../reminders/reminders.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -135,10 +136,50 @@ class JourneyScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final lang = ref.watch(langProvider);
     final t = Theme.of(context).textTheme;
-    final journey = ref.watch(journeyProvider);
+    final viewing = ref.watch(viewingProvider);
+    final iHelp =
+        ref.watch(careLinksProvider).value?.iHelp ?? const <CareLink>[];
+    // A caregiver can switch to a family member's journey (read-only).
+    final journey = viewing == null
+        ? ref.watch(journeyProvider)
+        : ref.watch(familyJourneyProvider(viewing.patientId));
+    final readOnly = viewing != null;
 
     return Scaffold(
-      appBar: AppBar(title: Text(tr(lang, 'tab.journey'))),
+      appBar: AppBar(
+        title: Text(tr(lang, 'tab.journey')),
+        bottom: iHelp.isEmpty
+            ? null
+            : PreferredSize(
+                preferredSize: const Size.fromHeight(AsSize.minTap),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: AsSpace.page),
+                  child: Row(
+                    children: [
+                      ChoiceChip(
+                        label: Text(tr(lang, 'family.me')),
+                        selected: viewing == null,
+                        onSelected: (_) =>
+                            ref.read(viewingProvider.notifier).view(null),
+                      ),
+                      for (final l in iHelp) ...[
+                        const SizedBox(width: AsSpace.sm),
+                        ChoiceChip(
+                          avatar: const Icon(Icons.favorite_outline, size: 18),
+                          label: Text(
+                            l.patientName ?? tr(lang, 'family.someone'),
+                          ),
+                          selected: viewing?.id == l.id,
+                          onSelected: (_) =>
+                              ref.read(viewingProvider.notifier).view(l),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+      ),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(remindersProvider);
@@ -171,11 +212,22 @@ class JourneyScreen extends ConsumerWidget {
             ),
             itemCount: value.length + 1,
             itemBuilder: (context, i) => i == 0
-                ? const _RemindersSection()
+                ? (readOnly
+                      ? Padding(
+                          padding: const EdgeInsets.only(bottom: AsSpace.md),
+                          child: Text(
+                            '${tr(lang, 'family.viewing')} ${viewing.patientName ?? tr(lang, 'family.someone')}',
+                            style: t.titleSmall?.copyWith(
+                              color: AsColors.mitti,
+                            ),
+                          ),
+                        )
+                      : const _RemindersSection())
                 : _TimelineRow(
                     step: value[i - 1],
                     isLast: i == value.length,
                     lang: lang,
+                    readOnly: readOnly,
                   ),
           ),
           AsyncError() => ListView(
@@ -199,11 +251,13 @@ class _TimelineRow extends ConsumerWidget {
     required this.step,
     required this.isLast,
     required this.lang,
+    this.readOnly = false,
   });
 
   final JourneyStep step;
   final bool isLast;
   final AppLang lang;
+  final bool readOnly; // caregiver view
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -242,7 +296,9 @@ class _TimelineRow extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.only(bottom: AsSpace.md),
               child: PaperCard(
-                onTap: () => showStepActions(context, ref, step),
+                onTap: readOnly
+                    ? null
+                    : () => showStepActions(context, ref, step),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

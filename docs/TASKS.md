@@ -46,7 +46,7 @@ Each task: one branch, one PR, checks green (see CLAUDE.md), then tick it here w
 - [x] **T-B3 P0** (GET/POST/PATCH /api/v1/reminders) Reminders CRUD.
 - [x] **T-B4 P0** (/chat: emergency → bare haan/nahi → dose-question guard → Gemini 3.5 flash-lite tools; proposals in pending_actions, confirmed by tap or 'haan'; /actions/{id}/confirm|reject) Chat: `POST /chat` → emergency screen → Gemini tool calling with allow-listed tools (`search_facilities`, `get_journey`, `get_next_steps`, `get_prescription_items`, `propose_journey_step`, `propose_reminder`) → answer + proposed actions. `POST /actions/{id}/confirm` executes.
 - [ ] **T-B5 P1** Rate limiting per user (simple in-memory token bucket) on voice/chat/analyze.
-- [ ] **T-B6 P0** Cross-user RLS test with two test accounts (script in `services/api/tests/integration/`, skipped without env).
+- [x] **T-B6 P0** (live check with two test numbers: caregiver sees only shared parts, own data unaffected, revoke cuts access) Cross-user RLS test with two test accounts (script in `services/api/tests/integration/`, skipped without env).
 
 ## Database
 - [x] **T-D1 P0** (3 migrations + demo seed applied; security advisor clean) Apply migration to the dev project via Supabase MCP; run security advisor; fix findings.
@@ -56,3 +56,9 @@ Each task: one branch, one PR, checks green (see CLAUDE.md), then tick it here w
 - [ ] **T-O1 P1** Deploy web + API to free hosting; `curl https://<api-host>/health` shows `supabase: ok`.
 - [ ] **T-O2 P0** Release APK (`flutter build apk --release --dart-define=...`), install on 2 phones.
 - [ ] **T-O3 P0** Run PRD §18 minimum pre-demo test set; record a fallback video; rehearse the 4:30 script.
+
+## Phases 5–8 (complete-app branch)
+- [x] P5 Real nearby places (OpenStreetMap), welcome screen, settings
+- [x] P6 Reminders with local notifications
+- [x] P7 Lab reports + document memory (organised, never interpreted)
+- [x] P8 Caregiver mode (invite code, per-permission read-only RLS, revoke)

@@ -58,6 +58,12 @@ TOOL_DECLARATIONS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "get_family_journeys",
+        "description": "For a caregiver: open steps of family members who shared their journey with this user "
+        "(e.g. 'meri maa ke kaun se tests baaki hain?'). Read-only. Empty if nobody shared.",
+        "parameters": {"type": "object", "properties": {}},
+    },
+    {
         "name": "find_document",
         "description": "Find the patient's saved prescriptions and lab reports, newest first, optionally by a test "
         "name or kind (e.g. 'thyroid report', 'last prescription'). Returns what each document is, its date and "
@@ -134,12 +140,13 @@ def same_step_key(title: str) -> str:
     return re.sub(r"[^a-z0-9ऀ-ॿ]+", " ", t).strip()
 
 
-async def open_step_keys(db: SupabaseREST) -> dict[str, dict]:
+async def open_step_keys(db: SupabaseREST, user_id: str) -> dict[str, dict]:
     rows = await db.select(
         "journey_steps",
         {
-            "select": "id,title,status,care_journeys!inner(status)",
+            "select": "id,title,status,care_journeys!inner(status,user_id)",
             "care_journeys.status": "eq.active",
+            "care_journeys.user_id": f"eq.{user_id}",
             "status": f"in.{OPEN_STEP_STATUSES}",
         },
     )
@@ -192,8 +199,9 @@ class ChatToolbox:
 
     async def _steps(self, params: dict[str, str]) -> list[dict]:
         base = {
-            "select": "id,title,step_type,due_at,status,source_type,completed_at,care_journeys!inner(status)",
+            "select": "id,title,step_type,due_at,status,source_type,completed_at,care_journeys!inner(status,user_id)",
             "care_journeys.status": "eq.active",
+            "care_journeys.user_id": f"eq.{self.user_id}",
         }
         rows = await self.db.select("journey_steps", {**base, **params})
         for r in rows:
@@ -218,6 +226,7 @@ class ChatToolbox:
                 "explanation,prescription_items(item_group,item_index,field_key,extracted_text,user_confirmed_text,field_status)",
                 "order": "created_at.desc",
                 "limit": "3",
+                "user_id": f"eq.{self.user_id}",
             },
         )
         return {
@@ -266,6 +275,37 @@ class ChatToolbox:
             ],
         }
 
+    async def _t_get_family_journeys(self) -> dict:
+        links = await self.db.select(
+            "caregiver_links",
+            {
+                "select": "patient_id,patient_name,permissions",
+                "caregiver_id": f"eq.{self.user_id}",
+                "status": "eq.active",
+            },
+        )
+        family = []
+        for link in links:
+            if not (link.get("permissions") or {}).get("journey"):
+                continue
+            steps = await self.db.select(
+                "journey_steps",
+                {
+                    "select": "title,step_type,due_at,status,care_journeys!inner(status,user_id)",
+                    "care_journeys.status": "eq.active",
+                    "care_journeys.user_id": f"eq.{link['patient_id']}",
+                    "status": f"in.{OPEN_STEP_STATUSES}",
+                    "order": "due_at.asc.nullslast",
+                },
+            )
+            for s in steps:
+                s.pop("care_journeys", None)
+            family.append({"name": link.get("patient_name") or "family member", "pending_steps": steps})
+        return {
+            "family": family,
+            "note": "Read-only view shared by the patient. Do not propose changes to their journey.",
+        }
+
     async def _t_find_document(self, query: str | None = None, doc_type: str | None = None) -> dict:
         params = {
             "select": "id,created_at,doc_type,doc_date,status,explanation,"
@@ -273,6 +313,7 @@ class ChatToolbox:
             "order": "created_at.desc",
             "limit": "15",
             "status": "neq.failed",
+            "user_id": f"eq.{self.user_id}",
         }
         if doc_type in {"prescription", "report"}:
             params["doc_type"] = f"eq.{doc_type}"
@@ -317,7 +358,7 @@ class ChatToolbox:
         title = title.strip()[:120]
         if not title:
             raise ToolError("title is required")
-        existing = (await open_step_keys(self.db)).get(same_step_key(title))
+        existing = (await open_step_keys(self.db, self.user_id)).get(same_step_key(title))
         if existing:
             return {
                 "status": "already_in_journey",

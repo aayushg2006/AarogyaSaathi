@@ -8,7 +8,7 @@ from datetime import UTC, date, datetime, time
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Path
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel
 
 from ..auth import CurrentUser, get_current_user
@@ -38,12 +38,14 @@ def _order(steps: list[dict]) -> list[dict]:
     return sorted(steps, key=key)
 
 
-async def _steps(db: SupabaseREST) -> list[dict]:
+async def _steps(db: SupabaseREST, owner_id: str) -> list[dict]:
+    """Steps of one person's active journey (own, or a patient I care for — RLS decides)."""
     rows = await db.select(
         "journey_steps",
         {
-            "select": f"{STEP_FIELDS},care_journeys!inner(status)",
+            "select": f"{STEP_FIELDS},care_journeys!inner(status,user_id)",
             "care_journeys.status": "eq.active",
+            "care_journeys.user_id": f"eq.{owner_id}",
             "limit": "100",
         },
     )
@@ -53,8 +55,13 @@ async def _steps(db: SupabaseREST) -> list[dict]:
 
 
 @router.get("/current")
-async def current(user: CurrentUser = Depends(get_current_user), settings: Settings = Depends(get_settings)) -> dict:
-    steps = await _steps(SupabaseREST(settings, user.token))
+async def current(
+    patient_id: str | None = Query(None, pattern=r"^[0-9a-fA-F-]{36}$"),
+    user: CurrentUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    """Own journey, or (read-only) a patient who made the caller their caregiver."""
+    steps = await _steps(SupabaseREST(settings, user.token), patient_id or user.id)
     return {
         "steps": steps,
         "counts": {
@@ -66,7 +73,7 @@ async def current(user: CurrentUser = Depends(get_current_user), settings: Setti
 
 @router.get("/next")
 async def next_step(user: CurrentUser = Depends(get_current_user), settings: Settings = Depends(get_settings)) -> dict:
-    steps = await _steps(SupabaseREST(settings, user.token))
+    steps = await _steps(SupabaseREST(settings, user.token), user.id)
     open_steps = [s for s in steps if s["status"] in OPEN]
     return {
         "next": open_steps[0] if open_steps else None,

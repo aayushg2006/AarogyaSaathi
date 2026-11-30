@@ -8,7 +8,19 @@ from fastapi.responses import JSONResponse
 
 from . import __version__
 from .config import get_settings
-from .routes import actions, chat, documents, facilities, health, journeys, places, prescriptions, reminders, voice
+from .routes import (
+    actions,
+    caregivers,
+    chat,
+    documents,
+    facilities,
+    health,
+    journeys,
+    places,
+    prescriptions,
+    reminders,
+    voice,
+)
 from .services.supabase_rest import close_shared_client
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -68,3 +80,4 @@ app.include_router(journeys.router)
 app.include_router(places.router)
 app.include_router(reminders.router)
 app.include_router(documents.router)
+app.include_router(caregivers.router)

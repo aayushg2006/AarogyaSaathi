@@ -335,7 +335,7 @@ def test_same_step_key(a, b):
 async def test_duplicate_step_is_not_proposed_again():
     db = FakeDB()
 
-    async def open_keys(_db):
+    async def open_keys(_db, _user_id):
         return {"cbc": {"id": "s1", "title": "CBC"}}
 
     import app.services.chat_tools as ct

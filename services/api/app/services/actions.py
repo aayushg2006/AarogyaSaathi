@@ -26,9 +26,10 @@ def _due_at(day: str | None) -> str | None:
     return datetime.combine(datetime.fromisoformat(day).date(), time(9, 0), IST).isoformat()
 
 
-async def _active_journey_id(db: SupabaseREST) -> str:
+async def _active_journey_id(db: SupabaseREST, user_id: str) -> str:
     rows = await db.select(
-        "care_journeys", {"select": "id", "status": "eq.active", "order": "created_at.desc", "limit": "1"}
+        "care_journeys",
+        {"select": "id", "status": "eq.active", "user_id": f"eq.{user_id}", "order": "created_at.desc", "limit": "1"},
     )
     if rows:
         return rows[0]["id"]
@@ -55,7 +56,7 @@ async def load_open_action(db: SupabaseREST, action_id: str) -> dict:
 async def execute_action(db: SupabaseREST, user_id: str, action: dict) -> dict:
     kind, p = action["action_type"], action["payload_json"]
     if kind == "create_journey_step":
-        journey_id = await _active_journey_id(db)
+        journey_id = await _active_journey_id(db, user_id)
         rows = await db.insert(
             "journey_steps",
             {

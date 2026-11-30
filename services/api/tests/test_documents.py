@@ -43,7 +43,7 @@ def db(monkeypatch):
     async def fake_upload(*a, **k):
         return None
 
-    async def open_keys(_db):
+    async def open_keys(_db, _user_id):
         return {"thyroid profile": {"id": "step-1", "title": "Thyroid Profile"}}
 
     monkeypatch.setattr(doc_route, "SupabaseREST", lambda settings, token: db)

@@ -1322,6 +1322,133 @@ const _s = <String, Map<AppLang, String>>{
     AppLang.en: 'Reports',
     AppLang.mr: 'रिपोर्ट',
   },
+  'family.title': {
+    AppLang.hi: 'परिवार की मदद',
+    AppLang.hiLatn: 'Parivaar ki madad',
+    AppLang.en: 'Family help',
+    AppLang.mr: 'कुटुंबाची मदत',
+  },
+  'family.invite': {
+    AppLang.hi: 'परिवार के सदस्य को जोड़ें',
+    AppLang.hiLatn: 'Parivaar ke sadasya ko jodein',
+    AppLang.en: 'Invite a family member',
+    AppLang.mr: 'कुटुंबातील सदस्याला जोडा',
+  },
+  'family.invite.what': {
+    AppLang.hi: 'वे क्या देख सकें?',
+    AppLang.hiLatn: 'Ve kya dekh sakein?',
+    AppLang.en: 'What can they see?',
+    AppLang.mr: 'ते काय पाहू शकतील?',
+  },
+  'family.perm.journey': {
+    AppLang.hi: 'बाक़ी टेस्ट और कदम',
+    AppLang.hiLatn: 'Baaki tests aur kadam',
+    AppLang.en: 'Pending tests and steps',
+    AppLang.mr: 'बाकी टेस्ट आणि पायऱ्या',
+  },
+  'family.perm.reminders': {
+    AppLang.hi: 'रिमाइंडर',
+    AppLang.hiLatn: 'Reminders',
+    AppLang.en: 'Reminders',
+    AppLang.mr: 'रिमाइंडर',
+  },
+  'family.perm.documents': {
+    AppLang.hi: 'पर्चे और रिपोर्ट',
+    AppLang.hiLatn: 'Parche aur reports',
+    AppLang.en: 'Prescriptions and reports',
+    AppLang.mr: 'चिठ्ठ्या आणि रिपोर्ट',
+  },
+  'family.makeCode': {
+    AppLang.hi: 'कोड बनाएँ',
+    AppLang.hiLatn: 'Code banayein',
+    AppLang.en: 'Create code',
+    AppLang.mr: 'कोड तयार करा',
+  },
+  'family.code': {
+    AppLang.hi: 'यह कोड अपने परिवार के सदस्य को बताएँ',
+    AppLang.hiLatn: 'Yeh code apne parivaar ke sadasya ko batayein',
+    AppLang.en: 'Share this code with your family member',
+    AppLang.mr: 'हा कोड कुटुंबातील सदस्याला सांगा',
+  },
+  'family.codeValid': {
+    AppLang.hi: '24 घंटे तक चलेगा। वे सिर्फ़ देख सकेंगे, बदल नहीं सकेंगे।',
+    AppLang.hiLatn:
+        '24 ghante tak chalega. Ve sirf dekh sakenge, badal nahi sakenge.',
+    AppLang.en: 'Valid for 24 hours. They can only view, not change anything.',
+    AppLang.mr: '24 तास चालेल. ते फक्त पाहू शकतील, बदलू शकणार नाहीत.',
+  },
+  'family.myHelpers': {
+    AppLang.hi: 'मेरी मदद करने वाले',
+    AppLang.hiLatn: 'Meri madad karne wale',
+    AppLang.en: 'People who help me',
+    AppLang.mr: 'माझी मदत करणारे',
+  },
+  'family.iHelp': {
+    AppLang.hi: 'मैं इनकी मदद करता/करती हूँ',
+    AppLang.hiLatn: 'Main inki madad karta/karti hoon',
+    AppLang.en: 'People I help',
+    AppLang.mr: 'मी यांना मदत करतो/करते',
+  },
+  'family.pending': {
+    AppLang.hi: 'कोड का इंतज़ार',
+    AppLang.hiLatn: 'Code ka intezaar',
+    AppLang.en: 'Waiting for code',
+    AppLang.mr: 'कोडची वाट',
+  },
+  'family.revoke': {
+    AppLang.hi: 'हटाएँ',
+    AppLang.hiLatn: 'Hatayein',
+    AppLang.en: 'Remove access',
+    AppLang.mr: 'प्रवेश काढा',
+  },
+  'family.revoked': {
+    AppLang.hi: 'पहुँच हटा दी',
+    AppLang.hiLatn: 'Pahunch hata di',
+    AppLang.en: 'Access removed',
+    AppLang.mr: 'प्रवेश काढला',
+  },
+  'family.enterCode': {
+    AppLang.hi: 'किसी की मदद करें: कोड डालें',
+    AppLang.hiLatn: 'Kisi ki madad karein: code daalein',
+    AppLang.en: 'Help someone: enter their code',
+    AppLang.mr: 'कोणाची तरी मदत करा: कोड टाका',
+  },
+  'family.join': {
+    AppLang.hi: 'जुड़ें',
+    AppLang.hiLatn: 'Judein',
+    AppLang.en: 'Join',
+    AppLang.mr: 'जोडा',
+  },
+  'family.joined': {
+    AppLang.hi: 'जुड़ गए',
+    AppLang.hiLatn: 'Jud gaye',
+    AppLang.en: 'Joined',
+    AppLang.mr: 'जोडले',
+  },
+  'family.badCode': {
+    AppLang.hi: 'कोड सही नहीं है या समय निकल गया।',
+    AppLang.hiLatn: 'Code sahi nahi hai ya samay nikal gaya.',
+    AppLang.en: 'That code is wrong or has expired.',
+    AppLang.mr: 'कोड चुकीचा आहे किंवा वेळ संपली.',
+  },
+  'family.me': {
+    AppLang.hi: 'मेरा',
+    AppLang.hiLatn: 'Mera',
+    AppLang.en: 'Mine',
+    AppLang.mr: 'माझे',
+  },
+  'family.viewing': {
+    AppLang.hi: 'आप देख रहे हैं (सिर्फ़ देखने के लिए):',
+    AppLang.hiLatn: 'Aap dekh rahe hain (sirf dekhne ke liye):',
+    AppLang.en: 'You are viewing (read-only):',
+    AppLang.mr: 'तुम्ही पाहत आहात (फक्त पाहण्यासाठी):',
+  },
+  'family.someone': {
+    AppLang.hi: 'परिवार का सदस्य',
+    AppLang.hiLatn: 'Parivaar ka sadasya',
+    AppLang.en: 'Family member',
+    AppLang.mr: 'कुटुंबातील सदस्य',
+  },
 };
 
 String tr(AppLang lang, String key) =>

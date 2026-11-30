@@ -37,7 +37,13 @@ async def list_reminders(
     since = (datetime.now(UTC) - timedelta(days=1)).isoformat()
     rows = await SupabaseREST(settings, user.token).select(
         "reminders",
-        {"select": FIELDS, "scheduled_at": f"gte.{since}", "order": "scheduled_at.asc", "limit": "50"},
+        {
+            "select": FIELDS,
+            "scheduled_at": f"gte.{since}",
+            "order": "scheduled_at.asc",
+            "limit": "50",
+            "user_id": f"eq.{user.id}",
+        },
     )
     return {"reminders": rows}
 

@@ -53,6 +53,10 @@ class SupabaseREST:
             "POST", table, params={"on_conflict": on_conflict}, json=rows, prefer="resolution=ignore-duplicates"
         )
 
+    async def rpc(self, function: str, args: dict) -> dict:
+        """Call a Postgres function exposed via PostgREST (runs with the user's JWT)."""
+        return await self._request("POST", f"rpc/{function}", params={}, json=args)
+
     async def delete(self, table: str, params: dict[str, str]) -> list[dict]:
         if not params:
             raise ValueError("refusing an unfiltered delete")

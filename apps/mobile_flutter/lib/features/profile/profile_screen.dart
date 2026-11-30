@@ -9,6 +9,7 @@ import '../../core/config.dart';
 import '../../core/settings.dart';
 import '../../core/strings.dart';
 import '../../core/widgets/widgets.dart';
+import '../caregiver/caregiver.dart';
 import '../journey/journey_models.dart';
 
 final _profileProvider = FutureProvider.autoDispose<Map<String, dynamic>?>((
@@ -111,6 +112,7 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ),
           ],
+          if (signedIn) const FamilySection(),
           const SectionHeader('Language / भाषा'),
           PaperCard(
             padding: const EdgeInsets.symmetric(vertical: AsSpace.xs),

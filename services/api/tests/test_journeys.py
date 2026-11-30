@@ -14,7 +14,7 @@ from app.routes import journeys as j_route
 def db(monkeypatch):
     db = FakeDB()
 
-    async def steps(_db):
+    async def steps(_db, _owner):
         return j_route._order([dict(s) for s in db.tables["journey_steps"]])
 
     monkeypatch.setattr(j_route, "SupabaseREST", lambda settings, token: db)
