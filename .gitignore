@@ -28,3 +28,11 @@ apps/mobile_flutter/pubspec_overrides.yaml
 *.iml
 .vscode/
 .claude/settings.local.json
+
+# Local AI-assistant tooling (kept on the developer's machine, not in the repo)
+.claude/
+.agents/
+CLAUDE.md
+AGENTS.md
+.mcp.json
+skills-lock.json

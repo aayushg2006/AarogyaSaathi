@@ -1,57 +1,46 @@
-# आरोग्य साथी · Aarogya-Saathi
+# Aarogya-Saathi
 
-Voice-first healthcare journey companion for Indian patients: understand your prescription, find where to get tests done, and always know what to do next — by speaking Hindi, Hinglish, Marathi or English.
+Voice-first health journey companion for Indian patients — speak in Hindi, Hinglish, Marathi or English to understand a prescription, follow the doctor's plan, find labs nearby, get reminders and let family help. It organises care; it never diagnoses.
 
-Built for the Wispr Flow "Build for Bharat" hackathon (with Scaler School), theme **Healthcare access**.
+## Download the Android app
 
-## Run it (no keys needed)
+**[⬇ Download Aarogya-Saathi (APK)](https://github.com/aayushg2006/AarogyaSaathi/releases/latest/download/aarogya-saathi-v1.0.0.apk)**
+
+Open the link on an Android phone, then install the file (allow "install unknown apps" if asked).
+Sign in with test number `9000000001` or `9000000002` and code `123456` (fictional demo data).
+The app talks to the hosted API at https://aarogya-saathi-api.onrender.com — the first request after a quiet period can take about a minute.
+
+## Run it with Docker (no keys needed)
+
 ```bash
 docker compose up --build
 ```
-Open **http://localhost:8080**. With no `.env` files the app starts in **demo mode**: the main screens show fictional sample data and a "Demo mode — keys not set" banner. Features that need a key report `key_not_set` instead of failing.
 
-API health: `http://localhost:8080/health` lists which integrations are configured (`set` / `not_set`, never the values).
+Open http://localhost:8080 (port busy? `WEB_PORT=8090 docker compose up --build`).
+Without `.env` files the app starts in demo mode with sample data and a "keys not set" banner.
 
-## Real mode
-1. `cp services/api/.env.example services/api/.env` and fill in the backend keys (table below).
-2. `cp .env.example .env` and fill in the public Supabase URL + publishable key for the web build.
-3. Apply `supabase/migrations/*.sql` and `supabase/seed/*.sql` to your Supabase project.
-4. `docker compose up --build`.
+### Real mode
 
-| Variable | Where | Needed for |
-|---|---|---|
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | both `.env` files | sign-in, all saved data |
-| `SUPABASE_SECRET_KEY` | `services/api/.env` | seeding/admin only |
-| `SARVAM_API_KEY` | `services/api/.env` | speech-to-text (Saaras) and spoken replies (Bulbul) |
-| `GEMINI_API_KEY`, `LLM_MODEL`, `VISION_MODEL` | `services/api/.env` | prescription reading, conversation |
-| `STT_PRIMARY`, `STT_FALLBACK` | `services/api/.env` | speech provider choice (default `sarvam` / `none`) |
-| `WISPR_FLOW_*` | `services/api/.env` | optional; Wispr Flow API is invite-only |
+1. `cp services/api/.env.example services/api/.env` and fill in `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SARVAM_API_KEY`, `GEMINI_API_KEY`.
+2. `cp .env.example .env` and fill in the public `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+3. Apply `supabase/migrations/*.sql` in order (and `supabase/seed/*.sql`) to your Supabase project.
+4. `docker compose up --build`
+
+## Run without Docker
+
+```bash
+# API (Python 3.13)
+cd services/api
+python -m venv .venv && .venv/Scripts/pip install -r requirements.txt   # macOS/Linux: .venv/bin/pip
+.venv/Scripts/uvicorn app.main:app --reload
+.venv/Scripts/python -m pytest -q
+
+# App (Flutter 3.50)
+cd apps/mobile_flutter
+flutter pub get
+flutter run --dart-define=API_BASE_URL=http://<your-ip>:8000 --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_PUBLISHABLE_KEY=...
+```
 
 ## Stack
-| | |
-|---|---|
-| App | Flutter — Android APK and web from one codebase (`apps/mobile_flutter`) |
-| API | FastAPI (`services/api`) |
-| Data | Supabase (Postgres + RLS on every table, phone OTP, private storage) — `supabase/` |
-| Voice | Sarvam Saaras v4 speech-to-text (auto language detection, code-mixed speech, patient-specific key terms) and Sarvam Bulbul text-to-speech |
-| AI | Gemini (prescription vision + tool-calling conversation) |
 
-**Why not the Wispr Flow API?** Its API needs organisation approval, which we could not get before the deadline. The speech layer is provider-agnostic (`services/api/app/adapters/stt/`), so Wispr Flow can be switched on with `STT_PRIMARY=wispr` once a key exists.
-
-## Development
-```bash
-# Backend
-cd services/api
-python -m venv .venv && .venv/Scripts/pip install -r requirements.txt   # Windows path; use .venv/bin on macOS/Linux
-.venv/Scripts/python -m pytest -q && .venv/Scripts/ruff check .
-.venv/Scripts/uvicorn app.main:app --reload            # http://localhost:8000/health
-
-# App
-cd apps/mobile_flutter
-flutter pub get && flutter analyze && flutter test
-flutter run --dart-define=SUPABASE_URL=https://YOUR.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
-```
-See `docs/CLAUDE_CODE_SETUP.md`, `CLAUDE.md`, `docs/TASKS.md` and `docs/DESIGN_SYSTEM.md`.
-
-## Safety boundary
-Aarogya-Saathi organises and explains documented instructions. It does not diagnose, prescribe or change doses, and it is not an emergency service. Unclear prescription details are flagged, never guessed. Every change the assistant proposes is saved only after the patient confirms. All demo data is fictional.
+Flutter · FastAPI · Supabase (Postgres with row-level security, phone OTP, storage) · Sarvam AI (speech) · Gemini (document reading) · OpenStreetMap (© OpenStreetMap contributors).

@@ -1,9 +1,11 @@
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 
 from ..adapters.stt import STTError, build_stt_router
 from ..adapters.stt.wispr import WisprFlowProvider
+from ..adapters.tts import TTSError, synthesize
 from ..auth import CurrentUser, get_current_user
 from ..config import Settings, get_settings
+from ..schemas.chat import SpeakRequest
 from ..schemas.voice import SUPPORTED_LANGUAGES, Transcript, VoiceSession
 from ..services.supabase_rest import SupabaseREST
 from ..services.voice_context import build_voice_context
@@ -56,3 +58,20 @@ async def transcribe(
     except STTError as exc:
         detail = "key_not_set" if "key_not_set" in str(exc) else "stt_unavailable"
         raise HTTPException(503, detail=detail) from exc
+
+
+@router.post("/speak", response_class=Response, responses={200: {"content": {"audio/wav": {}}}})
+async def speak(
+    req: SpeakRequest,
+    user: CurrentUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Spoken reply (Sarvam Bulbul). The app falls back to on-device TTS if this fails."""
+    if req.language not in SUPPORTED_LANGUAGES:
+        raise HTTPException(422, detail="unsupported_language")
+    try:
+        audio = await synthesize(settings, req.text, req.language, speaker=req.speaker, pace=req.pace)
+    except TTSError as exc:
+        detail = "key_not_set" if str(exc) == "key_not_set" else "tts_unavailable"
+        raise HTTPException(503, detail=detail) from exc
+    return Response(content=audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})

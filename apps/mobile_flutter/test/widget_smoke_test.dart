@@ -14,6 +14,11 @@ void main() {
   });
 
   test('language codes match the backend', () {
-    expect(AppLang.values.map((l) => l.code).toSet(), {'hi', 'hi-Latn', 'en', 'mr'});
+    expect(AppLang.values.map((l) => l.code).toSet(), {
+      'hi',
+      'hi-Latn',
+      'en',
+      'mr',
+    });
   });
 }

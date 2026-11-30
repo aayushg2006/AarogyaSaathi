@@ -1,0 +1,27 @@
+# Render Blueprint: the FastAPI backend as a free Docker web service.
+# Render -> New -> Blueprint -> pick this repo. Secret values are typed into the
+# Render dashboard when prompted (sync: false); they are never stored in the repo.
+services:
+  - type: web
+    runtime: docker
+    name: aarogya-saathi-api
+    plan: free
+    rootDir: services/api
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: STT_PRIMARY
+        value: sarvam
+      - key: STT_FALLBACK
+        value: none
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

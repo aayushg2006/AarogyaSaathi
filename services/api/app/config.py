@@ -6,7 +6,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # env_ignore_empty: "LLM_MODEL=" in .env keeps the default instead of becoming "".
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", env_ignore_empty=True)
 
     app_env: str = "development"
     public_base_url: str = "http://localhost:8000"
@@ -33,6 +34,8 @@ class Settings(BaseSettings):
     sarvam_api_key: str = ""
     sarvam_base_url: str = "https://api.sarvam.ai"
     sarvam_stt_model: str = "saaras:v4"
+    sarvam_tts_model: str = "bulbul:v3"
+    sarvam_tts_speaker: str = "ritu"
     sarvam_timeout_seconds: float = 15.0
 
     stt_primary: str = "sarvam"  # sarvam | wispr
@@ -40,8 +43,11 @@ class Settings(BaseSettings):
 
     # LLM / vision
     gemini_api_key: str = ""
-    llm_model: str = ""
-    vision_model: str = ""
+    llm_model: str = "gemini-3.5-flash-lite"  # chat + tool calling (checked against Gemini docs, Nov 2026)
+    # Prescription images / PDFs. flash-lite read our samples accurately in ~3.5 s; hydrogen is the
+    # fallback when the primary is overloaded (503/429).
+    vision_model: str = "gemini-3.5-flash-lite"
+    vision_fallback_model: str = "gemini-4-hydrogen"
 
     # Limits
     max_audio_seconds: int = 30  # Sarvam REST limit

@@ -51,7 +51,7 @@ class PaperCard extends StatelessWidget {
   }
 }
 
-enum StepStatus { pending, done, unclear }
+enum StepStatus { pending, done, unclear, skipped }
 
 /// Status is always icon + word + colour, never colour alone.
 class StatusChip extends StatelessWidget {
@@ -74,6 +74,11 @@ class StatusChip extends StatelessWidget {
         Icons.help_outline,
       ),
       StepStatus.pending => (AsColors.neel, AsColors.neelTint, Icons.schedule),
+      StepStatus.skipped => (
+        AsColors.inkSoft,
+        AsColors.sunken,
+        Icons.remove_circle_outline,
+      ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -227,20 +232,35 @@ Future<bool> showConfirmSheet(
             const SizedBox(height: AsSpace.xs),
             Text(source, style: t.bodySmall?.copyWith(color: AsColors.inkSoft)),
             const SizedBox(height: AsSpace.lg),
-            for (final (label, value) in rows)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AsSpace.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            // Long lists scroll; the yes/no buttons always stay visible.
+            Flexible(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.5,
+                ),
+                child: ListView(
+                  shrinkWrap: true,
                   children: [
-                    Text(
-                      label,
-                      style: t.labelMedium?.copyWith(color: AsColors.inkSoft),
-                    ),
-                    Text(value, style: t.titleMedium),
+                    for (final (label, value) in rows)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AsSpace.md),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              label,
+                              style: t.labelMedium?.copyWith(
+                                color: AsColors.inkSoft,
+                              ),
+                            ),
+                            Text(value, style: t.titleMedium),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),
+            ),
             const SizedBox(height: AsSpace.sm),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
@@ -257,4 +277,60 @@ Future<bool> showConfirmSheet(
     ),
   );
   return result ?? false;
+}
+
+/// Emergency guidance: sindoor tint, one sentence, a call-112 button.
+/// Never dismissible on the screen where it appears.
+class EmergencyBanner extends StatelessWidget {
+  const EmergencyBanner({
+    super.key,
+    required this.message,
+    required this.callLabel,
+    required this.onCall,
+  });
+
+  final String message;
+  final String callLabel;
+  final VoidCallback onCall;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(AsSpace.lg),
+        decoration: BoxDecoration(
+          color: AsColors.sindoorTint,
+          borderRadius: BorderRadius.circular(AsRadius.md),
+          border: Border.all(color: AsColors.sindoor),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.phone_in_talk, color: AsColors.sindoor),
+                const SizedBox(width: AsSpace.sm),
+                Expanded(
+                  child: Text(
+                    message,
+                    style: t.titleMedium?.copyWith(color: AsColors.ink),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AsSpace.md),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: AsColors.sindoor),
+              onPressed: onCall,
+              icon: const Icon(Icons.call),
+              label: Text(callLabel),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

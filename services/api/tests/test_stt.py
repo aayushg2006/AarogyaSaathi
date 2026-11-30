@@ -142,8 +142,13 @@ def test_sarvam_form_short_audio_uses_profile_language():
     assert form["language_code"] == "mr-IN" and form["mode"] == "transcribe"
 
 
-def test_sarvam_form_hinglish_transliterates_and_skips_autodetect():
+def test_sarvam_form_hinglish_profile_still_auto_detects_long_audio():
     form = build_sarvam_form(LONG_AUDIO, CTX.model_copy(update={"language": "hi-Latn"}), "saaras:v4")
+    assert form["language_code"] == "unknown" and form["mode"] == "codemix"
+
+
+def test_sarvam_form_hinglish_short_clip_transliterates():
+    form = build_sarvam_form(AUDIO, CTX.model_copy(update={"language": "hi-Latn"}), "saaras:v4")
     assert form["language_code"] == "hi-IN" and form["mode"] == "translit"
 
 
@@ -183,3 +188,29 @@ def test_default_router_is_sarvam_only():
 
     r = build_stt_router(Settings())
     assert r.primary.name == "sarvam" and r.fallback is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("detected", "want"), [("mr-IN", "mr"), ("en-IN", "en"), ("hi-IN", "hi-Latn")])
+async def test_hinglish_profile_follows_spoken_language(detected, want):
+    def handler(req: httpx.Request):
+        return httpx.Response(200, json={"transcript": "x", "language_code": detected})
+
+    ctx = CTX.model_copy(update={"language": "hi-Latn"})
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+        t = await SarvamProvider(_settings(), c).transcribe(LONG_AUDIO, ctx)
+    assert t.language == want
+
+
+def test_keyterms_with_commas_are_split_into_separate_items():
+    from app.adapters.stt.sarvam import split_keyterms
+
+    assert split_keyterms(["Thyroid Profile (T3, T4, TSH)", "CBC; ESR", "  Tab.  Metformin "]) == [
+        "Thyroid Profile",
+        "T3",
+        "T4",
+        "TSH",
+        "CBC",
+        "ESR",
+        "Tab. Metformin",
+    ]

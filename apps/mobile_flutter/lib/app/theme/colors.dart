@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Aarogya-Saathi palette — "khadi paper and neel ink".
-/// Warm, flat, quiet. See docs/DESIGN_SYSTEM.md before adding colours.
+/// Warm, flat, quiet colours used across the app.
 abstract final class AsColors {
   // Surfaces
   static const paper = Color(

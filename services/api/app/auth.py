@@ -44,6 +44,9 @@ def decode_token(token: str, settings: Settings) -> dict:
         key,
         algorithms=["HS256", "RS256", "ES256"],
         audience=settings.supabase_jwt_audience,
+        # Small clock differences between Supabase, this server and phones made fresh
+        # tokens look "not yet valid" (iat). 60 s leeway; expiry is still enforced.
+        leeway=60,
     )
 
 
