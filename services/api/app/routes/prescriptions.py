@@ -8,7 +8,7 @@ import uuid
 from datetime import UTC, datetime
 
 import httpx
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Path, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Path, Query, UploadFile
 
 from ..auth import CurrentUser, get_current_user
 from ..config import Settings, get_settings
@@ -165,6 +165,7 @@ async def reanalyze(
 @router.get("")
 async def list_prescriptions(
     doc_type: str | None = None,
+    patient_id: str | None = Query(None, pattern=r"^[0-9a-fA-F-]{36}$"),
     user: CurrentUser = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ) -> dict:
@@ -175,7 +176,7 @@ async def list_prescriptions(
             "select": f"{RX_FIELDS},prescription_items(item_group,item_index,field_status)",
             "order": "created_at.desc",
             "limit": "30",
-            "user_id": f"eq.{user.id}",
+            "user_id": f"eq.{patient_id or user.id}",  # a patient's only if they shared documents (RLS)
             **({"doc_type": f"eq.{doc_type}"} if doc_type in {"prescription", "report", "other"} else {}),
         },
     )

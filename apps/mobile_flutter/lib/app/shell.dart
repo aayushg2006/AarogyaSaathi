@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../features/reminders/reminders.dart';
 import '../features/journey/journey_models.dart';
+import '../features/notifications/notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,8 +10,8 @@ import '../core/strings.dart';
 import 'theme/colors.dart';
 import 'theme/tokens.dart';
 
-/// Four plain tabs with the mic in the middle. Labels are always visible
-/// (no icon-only navigation) and every target is at least 56 dp.
+/// Five plain tabs; the mic floats above them, always one tap away. Labels are
+/// always visible (no icon-only navigation) and every target is at least 56 dp.
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.shell});
 
@@ -22,6 +23,7 @@ class AppShell extends ConsumerWidget {
     final items = [
       (Icons.today_outlined, Icons.today, tr(lang, 'tab.today')),
       (Icons.route_outlined, Icons.route, tr(lang, 'tab.journey')),
+      (Icons.alarm_outlined, Icons.alarm, tr(lang, 'tab.reminders')),
       (Icons.description_outlined, Icons.description, tr(lang, 'tab.records')),
       (Icons.place_outlined, Icons.place, tr(lang, 'tab.find')),
     ];
@@ -45,6 +47,9 @@ class AppShell extends ConsumerWidget {
                 const SizedBox(height: 2),
                 Text(
                   label,
+                  maxLines: 1,
+                  overflow: TextOverflow.fade,
+                  softWrap: false,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: color,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
@@ -58,6 +63,17 @@ class AppShell extends ConsumerWidget {
     }
 
     return Scaffold(
+      floatingActionButton: _MicButton(
+        label: tr(lang, 'mic.hint'),
+        onTap: () async {
+          await context.push('/voice');
+          // Steps and reminders saved by voice show up straight away.
+          ref.invalidate(journeyProvider);
+          ref.invalidate(remindersProvider);
+          ref.invalidate(notificationsProvider);
+        },
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       body: AppConfig.hasSupabase
           ? shell
           : Column(
@@ -76,21 +92,7 @@ class AppShell extends ConsumerWidget {
           child: SizedBox(
             height: AsSize.bottomBar,
             child: Row(
-              children: [
-                tab(0),
-                tab(1),
-                _MicButton(
-                  label: tr(lang, 'mic.hint'),
-                  onTap: () async {
-                    await context.push('/voice');
-                    // Steps saved by voice show up straight away.
-                    ref.invalidate(journeyProvider);
-                    ref.invalidate(remindersProvider);
-                  },
-                ),
-                tab(2),
-                tab(3),
-              ],
+              children: [for (var i = 0; i < items.length; i++) tab(i)],
             ),
           ),
         ),
@@ -121,8 +123,8 @@ class _MicButton extends StatelessWidget {
             customBorder: const CircleBorder(),
             onTap: onTap,
             child: const SizedBox(
-              width: 60,
-              height: 60,
+              width: 68,
+              height: 68,
               child: Icon(
                 Icons.mic_none_rounded,
                 color: AsColors.ink,

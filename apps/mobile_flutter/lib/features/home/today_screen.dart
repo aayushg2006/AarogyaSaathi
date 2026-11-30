@@ -9,7 +9,10 @@ import '../../app/theme/tokens.dart';
 import '../../core/strings.dart';
 import '../../core/widgets/widgets.dart';
 import '../journey/journey_models.dart';
+import '../caregiver/caregiver.dart';
 import '../journey/journey_screen.dart';
+import '../notifications/notifications.dart';
+import '../reminders/reminders.dart';
 
 /// "Aaj" — the home screen is the patient's journey, not a chatbot.
 /// One clear next step on top, the rest below, the mic always one tap away.
@@ -32,7 +35,13 @@ class TodayScreen extends ConsumerWidget {
 
     return SafeArea(
       child: RefreshIndicator(
-        onRefresh: () => ref.refresh(journeyProvider.future),
+        onRefresh: () async {
+          ref.invalidate(notificationsProvider);
+          ref.invalidate(careLinksProvider);
+          ref.invalidate(remindersProvider);
+          ref.invalidate(journeyProvider);
+          await ref.read(journeyProvider.future);
+        },
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
             AsSpace.page,
@@ -45,6 +54,15 @@ class TodayScreen extends ConsumerWidget {
               children: [
                 Text('आरोग्य साथी', style: wordmarkStyle(size: 22)),
                 const Spacer(),
+                IconButton(
+                  tooltip: tr(lang, 'family.section'),
+                  onPressed: () => context.push('/family'),
+                  icon: const Icon(
+                    Icons.diversity_1_outlined,
+                    color: AsColors.inkSoft,
+                  ),
+                ),
+                const NotificationBell(),
                 IconButton(
                   tooltip: 'Profile',
                   onPressed: () => context.push('/profile'),
@@ -65,6 +83,8 @@ class TodayScreen extends ConsumerWidget {
             Text(date, style: t.bodySmall),
             const SizedBox(height: AsSpace.md),
             const ToranDivider(),
+            const _NextReminder(),
+            const _FamilySummary(),
             SectionHeader(tr(lang, 'next.title')),
             if (journey.isLoading && steps.isEmpty)
               const Padding(
@@ -170,6 +190,98 @@ class TodayScreen extends ConsumerWidget {
                 style: t.bodyMedium?.copyWith(color: AsColors.inkSoft),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The next reminder, one line, opens the Reminders tab.
+class _NextReminder extends ConsumerWidget {
+  const _NextReminder();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lang = ref.watch(langProvider);
+    final t = Theme.of(context).textTheme;
+    final list =
+        (ref.watch(remindersProvider).value ?? const <Reminder>[])
+            .where((r) => r.upcoming)
+            .toList()
+          ..sort((a, b) => a.at.compareTo(b.at));
+    if (list.isEmpty) return const SizedBox.shrink();
+    final r = list.first;
+    return Padding(
+      padding: const EdgeInsets.only(top: AsSpace.md),
+      child: PaperCard(
+        onTap: () => context.go('/reminders'),
+        child: Row(
+          children: [
+            const Icon(Icons.alarm, color: AsColors.mor),
+            const SizedBox(width: AsSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(tr(lang, 'reminders.next'), style: t.labelMedium),
+                  Text(r.title, style: t.titleSmall),
+                  Text(reminderLabel(lang, r.at), style: t.bodySmall),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: AsColors.inkFaint),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown only for caregivers: who they help, with pending / overdue counts.
+class _FamilySummary extends ConsumerWidget {
+  const _FamilySummary();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lang = ref.watch(langProvider);
+    final t = Theme.of(context).textTheme;
+    final helped = ref.watch(careLinksProvider).value?.iHelp ?? const [];
+    if (helped.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: AsSpace.md),
+      child: PaperCard(
+        accent: AsColors.mor,
+        onTap: () => context.push('/family'),
+        child: Row(
+          children: [
+            const Icon(Icons.diversity_1_outlined, color: AsColors.mor),
+            const SizedBox(width: AsSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(tr(lang, 'family.section'), style: t.labelMedium),
+                  for (final l in helped)
+                    Builder(
+                      builder: (context) {
+                        final steps = l.permissions['journey'] == true
+                            ? ref
+                                  .watch(familyJourneyProvider(l.patientId))
+                                  .value
+                            : null;
+                        final open = steps?.where((s) => s.isOpen).length;
+                        return Text(
+                          '${l.patientName ?? tr(lang, 'family.someone')}'
+                          '${open == null ? '' : ' · $open ${tr(lang, 'family.pendingCount')}'}',
+                          style: t.titleSmall,
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: AsColors.inkFaint),
           ],
         ),
       ),

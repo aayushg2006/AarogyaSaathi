@@ -25,6 +25,10 @@ class Reminder {
   final String? stepId;
 
   bool get upcoming => status == 'scheduled' && at.isAfter(DateTime.now());
+
+  /// "missed" is shown for a scheduled reminder whose time has passed.
+  String get shownStatus =>
+      status == 'scheduled' && !upcoming ? 'missed' : status;
 }
 
 /// "subah 9:00" style label: 12-hour time with the part of the day in words.
@@ -63,14 +67,29 @@ Future<void> setReminderFlow(
   BuildContext context,
   WidgetRef ref,
   JourneyStep step,
-) async {
+) => setReminderFor(
+  context,
+  ref,
+  title: step.title,
+  stepId: step.id,
+  due: step.due,
+);
+
+/// Same flow for any title (a step, or something the patient typed).
+Future<void> setReminderFor(
+  BuildContext context,
+  WidgetRef ref, {
+  required String title,
+  String? stepId,
+  DateTime? due,
+}) async {
   final lang = ref.read(langProvider);
   final hour = ref.read(settingsProvider).reminderHour;
   final now = DateTime.now();
   final day = await showDatePicker(
     context: context,
-    initialDate: step.due != null && step.due!.isAfter(now)
-        ? step.due!
+    initialDate: due != null && due.isAfter(now)
+        ? due
         : now.add(const Duration(days: 1)),
     firstDate: DateTime(now.year, now.month, now.day),
     lastDate: now.add(const Duration(days: 365)),
@@ -92,7 +111,7 @@ Future<void> setReminderFlow(
     context,
     title: tr(lang, 'confirm.title'),
     rows: [
-      (tr(lang, 'reminder.set'), step.title),
+      (tr(lang, 'reminder.set'), title),
       (tr(lang, 'reminder.when'), reminderLabel(lang, when)),
     ],
     source: tr(lang, 'source.you'),
@@ -108,10 +127,10 @@ Future<void> setReminderFlow(
         .post<Map<String, dynamic>>(
           '/api/v1/reminders',
           data: {
-            'title': step.title,
+            'title': title,
             'scheduled_at':
                 '${when.year}-${two(when.month)}-${two(when.day)}T${two(when.hour)}:${two(when.minute)}:00',
-            'journey_step_id': step.id,
+            'journey_step_id': ?stepId,
           },
         );
     if (!allowed) {
@@ -170,5 +189,17 @@ Future<void> cancelReminder(
         context,
       ).showSnackBar(SnackBar(content: Text(tr(lang, 'reminder.cancelled'))));
     }
+  } catch (_) {}
+}
+
+Future<void> completeReminder(WidgetRef ref, Reminder r) async {
+  try {
+    await ref
+        .read(apiClientProvider)
+        .patch<void>(
+          '/api/v1/reminders/${r.id}',
+          data: {'status': 'completed'},
+        );
+    ref.invalidate(remindersProvider);
   } catch (_) {}
 }

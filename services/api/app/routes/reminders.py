@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Path
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..auth import CurrentUser, get_current_user
@@ -32,8 +32,11 @@ class ReminderUpdate(BaseModel):
 
 @router.get("")
 async def list_reminders(
-    user: CurrentUser = Depends(get_current_user), settings: Settings = Depends(get_settings)
+    patient_id: str | None = Query(None, pattern=r"^[0-9a-fA-F-]{36}$"),
+    user: CurrentUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
 ) -> dict:
+    """Own reminders, or (read-only) those of a patient who shared reminders with me (RLS)."""
     since = (datetime.now(UTC) - timedelta(days=1)).isoformat()
     rows = await SupabaseREST(settings, user.token).select(
         "reminders",
@@ -42,7 +45,7 @@ async def list_reminders(
             "scheduled_at": f"gte.{since}",
             "order": "scheduled_at.asc",
             "limit": "50",
-            "user_id": f"eq.{user.id}",
+            "user_id": f"eq.{patient_id or user.id}",
         },
     )
     return {"reminders": rows}

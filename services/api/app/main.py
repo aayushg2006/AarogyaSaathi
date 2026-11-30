@@ -16,6 +16,7 @@ from .routes import (
     facilities,
     health,
     journeys,
+    notifications,
     places,
     prescriptions,
     reminders,
@@ -81,3 +82,4 @@ app.include_router(places.router)
 app.include_router(reminders.router)
 app.include_router(documents.router)
 app.include_router(caregivers.router)
+app.include_router(notifications.router)

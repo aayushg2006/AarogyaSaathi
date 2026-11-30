@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/session.dart';
+import '../features/caregiver/family_screen.dart';
+import '../features/notifications/notifications.dart';
+import '../features/reminders/reminders_screen.dart';
 import '../features/facilities/find_screen.dart';
 import '../features/home/today_screen.dart';
 import '../features/journey/journey_screen.dart';
@@ -70,6 +73,14 @@ GoRouter buildRouter(SessionGate gate) => GoRouter(
         ),
         StatefulShellBranch(
           routes: [
+            GoRoute(
+              path: '/reminders',
+              builder: (_, _) => const RemindersScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
             GoRoute(path: '/records', builder: (_, _) => const RecordsScreen()),
           ],
         ),
@@ -93,6 +104,11 @@ GoRouter buildRouter(SessionGate gate) => GoRouter(
           const MaterialPage(fullscreenDialog: true, child: VoiceScreen()),
     ),
     GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+    GoRoute(path: '/family', builder: (_, _) => const FamilyScreen()),
+    GoRoute(
+      path: '/notifications',
+      builder: (_, _) => const NotificationsScreen(),
+    ),
   ],
 );
 

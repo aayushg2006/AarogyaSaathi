@@ -1467,6 +1467,256 @@ const _s = <String, Map<AppLang, String>>{
     AppLang.en: 'Family member',
     AppLang.mr: 'कुटुंबातील सदस्य',
   },
+  'tab.reminders': {
+    AppLang.hi: 'रिमाइंडर',
+    AppLang.hiLatn: 'Reminder',
+    AppLang.en: 'Reminders',
+    AppLang.mr: 'रिमाइंडर',
+  },
+  'reminders.title': {
+    AppLang.hi: 'रिमाइंडर',
+    AppLang.hiLatn: 'Reminders',
+    AppLang.en: 'Reminders',
+    AppLang.mr: 'रिमाइंडर',
+  },
+  'reminders.upcoming': {
+    AppLang.hi: 'आने वाले',
+    AppLang.hiLatn: 'Aane wale',
+    AppLang.en: 'Coming up',
+    AppLang.mr: 'येणारे',
+  },
+  'reminders.past': {
+    AppLang.hi: 'पिछले',
+    AppLang.hiLatn: 'Pichhle',
+    AppLang.en: 'Earlier',
+    AppLang.mr: 'मागील',
+  },
+  'reminders.empty': {
+    AppLang.hi:
+        'कोई रिमाइंडर नहीं। किसी कदम के लिए रिमाइंडर लगाएँ या माइक से कहें "कल सुबह याद दिलाना"।',
+    AppLang.hiLatn:
+        'Koi reminder nahi. Kisi step ke liye reminder lagayein ya mic se kahein "kal subah yaad dilana".',
+    AppLang.en:
+        'No reminders yet. Add one for a step, or say "remind me tomorrow morning".',
+    AppLang.mr:
+        'कोणतेही रिमाइंडर नाहीत. एखाद्या टप्प्यासाठी रिमाइंडर लावा किंवा माइकवर सांगा "उद्या सकाळी आठवण करा".',
+  },
+  'reminders.add': {
+    AppLang.hi: 'रिमाइंडर लगाएँ',
+    AppLang.hiLatn: 'Reminder lagayein',
+    AppLang.en: 'Add reminder',
+    AppLang.mr: 'रिमाइंडर लावा',
+  },
+  'reminders.pick': {
+    AppLang.hi: 'किसके लिए?',
+    AppLang.hiLatn: 'Kiske liye?',
+    AppLang.en: 'What is it for?',
+    AppLang.mr: 'कशासाठी?',
+  },
+  'reminders.other': {
+    AppLang.hi: 'कुछ और (खुद लिखें)',
+    AppLang.hiLatn: 'Kuch aur (khud likhein)',
+    AppLang.en: 'Something else (type it)',
+    AppLang.mr: 'दुसरे काही (स्वतः लिहा)',
+  },
+  'reminders.titleHint': {
+    AppLang.hi: 'जैसे: रिपोर्ट लेने जाना',
+    AppLang.hiLatn: 'Jaise: report lene jaana',
+    AppLang.en: 'e.g. Collect the report',
+    AppLang.mr: 'उदा. रिपोर्ट घ्यायला जाणे',
+  },
+  'reminders.next': {
+    AppLang.hi: 'अगला रिमाइंडर',
+    AppLang.hiLatn: 'Agla reminder',
+    AppLang.en: 'Next reminder',
+    AppLang.mr: 'पुढचे रिमाइंडर',
+  },
+  'reminders.markDone': {
+    AppLang.hi: 'हो गया',
+    AppLang.hiLatn: 'Ho gaya',
+    AppLang.en: 'Done',
+    AppLang.mr: 'झाले',
+  },
+  'reminder.status.completed': {
+    AppLang.hi: 'हो गया',
+    AppLang.hiLatn: 'Ho gaya',
+    AppLang.en: 'Done',
+    AppLang.mr: 'झाले',
+  },
+  'reminder.status.cancelled': {
+    AppLang.hi: 'रद्द',
+    AppLang.hiLatn: 'Radd',
+    AppLang.en: 'Cancelled',
+    AppLang.mr: 'रद्द',
+  },
+  'reminder.status.missed': {
+    AppLang.hi: 'छूट गया',
+    AppLang.hiLatn: 'Chhoot gaya',
+    AppLang.en: 'Missed',
+    AppLang.mr: 'चुकले',
+  },
+  'reminder.status.permission_unavailable': {
+    AppLang.hi: 'फ़ोन पर सूचना बंद',
+    AppLang.hiLatn: 'Phone par soochna band',
+    AppLang.en: 'Notifications off on this phone',
+    AppLang.mr: 'फोनवर सूचना बंद',
+  },
+  'family.section': {
+    AppLang.hi: 'परिवार की देखभाल',
+    AppLang.hiLatn: 'Parivaar ki dekhbhaal',
+    AppLang.en: 'Family care',
+    AppLang.mr: 'कुटुंबाची काळजी',
+  },
+  'family.helpingTitle': {
+    AppLang.hi: 'जिनकी आप मदद करते हैं',
+    AppLang.hiLatn: 'Jinki aap madad karte hain',
+    AppLang.en: 'People you help',
+    AppLang.mr: 'ज्यांना तुम्ही मदत करता',
+  },
+  'family.noneHelping': {
+    AppLang.hi:
+        'अभी आप किसी की मदद नहीं कर रहे। परिवार से 6 अंकों का कोड लेकर नीचे डालें।',
+    AppLang.hiLatn:
+        'Abhi aap kisi ki madad nahi kar rahe. Parivaar se 6 ank ka code lekar neeche daalein.',
+    AppLang.en:
+        'You are not helping anyone yet. Ask your family member for their 6-digit code and enter it below.',
+    AppLang.mr:
+        'तुम्ही अजून कोणाला मदत करत नाही. कुटुंबातील व्यक्तीकडून 6 अंकी कोड घेऊन खाली टाका.',
+  },
+  'family.readOnly': {
+    AppLang.hi: 'सिर्फ़ देख सकते हैं — उन्होंने यह आपके साथ साझा किया है',
+    AppLang.hiLatn:
+        'Sirf dekh sakte hain — unhone yeh aapke saath share kiya hai',
+    AppLang.en: 'View only — shared with you by them',
+    AppLang.mr: 'फक्त पाहू शकता — त्यांनी हे तुमच्याशी शेअर केले आहे',
+  },
+  'family.notShared': {
+    AppLang.hi: 'आपके साथ साझा नहीं किया गया',
+    AppLang.hiLatn: 'Aapke saath share nahi kiya gaya',
+    AppLang.en: 'Not shared with you',
+    AppLang.mr: 'तुमच्याशी शेअर केलेले नाही',
+  },
+  'family.pendingCount': {
+    AppLang.hi: 'बाकी',
+    AppLang.hiLatn: 'baaki',
+    AppLang.en: 'pending',
+    AppLang.mr: 'बाकी',
+  },
+  'family.overdue': {
+    AppLang.hi: 'समय निकल गया',
+    AppLang.hiLatn: 'Samay nikal gaya',
+    AppLang.en: 'Overdue',
+    AppLang.mr: 'वेळ उलटून गेली',
+  },
+  'family.manage': {
+    AppLang.hi: 'आपकी मदद करने वाले',
+    AppLang.hiLatn: 'Aapki madad karne wale',
+    AppLang.en: 'Who helps you',
+    AppLang.mr: 'तुम्हाला मदत करणारे',
+  },
+  'family.noSteps': {
+    AppLang.hi: 'कोई कदम नहीं',
+    AppLang.hiLatn: 'Koi step nahi',
+    AppLang.en: 'No steps yet',
+    AppLang.mr: 'कोणतेही टप्पे नाहीत',
+  },
+  'family.noDocs': {
+    AppLang.hi: 'कोई दस्तावेज़ नहीं',
+    AppLang.hiLatn: 'Koi document nahi',
+    AppLang.en: 'No documents yet',
+    AppLang.mr: 'कोणतेही दस्तऐवज नाहीत',
+  },
+  'family.docs': {
+    AppLang.hi: 'पर्चे और रिपोर्ट',
+    AppLang.hiLatn: 'Parche aur reports',
+    AppLang.en: 'Prescriptions and reports',
+    AppLang.mr: 'प्रिस्क्रिप्शन आणि रिपोर्ट',
+  },
+  'family.prescription': {
+    AppLang.hi: 'पर्चा',
+    AppLang.hiLatn: 'Parcha',
+    AppLang.en: 'Prescription',
+    AppLang.mr: 'प्रिस्क्रिप्शन',
+  },
+  'family.report': {
+    AppLang.hi: 'रिपोर्ट',
+    AppLang.hiLatn: 'Report',
+    AppLang.en: 'Report',
+    AppLang.mr: 'रिपोर्ट',
+  },
+  'notif.title': {
+    AppLang.hi: 'सूचनाएँ',
+    AppLang.hiLatn: 'Soochnayein',
+    AppLang.en: 'Notifications',
+    AppLang.mr: 'सूचना',
+  },
+  'notif.empty': {
+    AppLang.hi: 'अभी कोई सूचना नहीं। सब ठीक है।',
+    AppLang.hiLatn: 'Abhi koi soochna nahi. Sab theek hai.',
+    AppLang.en: 'Nothing new right now.',
+    AppLang.mr: 'आत्ता कोणतीही सूचना नाही.',
+  },
+  'notif.step_overdue': {
+    AppLang.hi: 'समय निकल गया:',
+    AppLang.hiLatn: 'Samay nikal gaya:',
+    AppLang.en: 'Overdue:',
+    AppLang.mr: 'वेळ उलटून गेली:',
+  },
+  'notif.step_due_soon': {
+    AppLang.hi: 'जल्द करना है:',
+    AppLang.hiLatn: 'Jaldi karna hai:',
+    AppLang.en: 'Due soon:',
+    AppLang.mr: 'लवकर करायचे:',
+  },
+  'notif.reminder_soon': {
+    AppLang.hi: 'रिमाइंडर:',
+    AppLang.hiLatn: 'Reminder:',
+    AppLang.en: 'Reminder:',
+    AppLang.mr: 'रिमाइंडर:',
+  },
+  'notif.reminder_missed': {
+    AppLang.hi: 'छूटा रिमाइंडर:',
+    AppLang.hiLatn: 'Chhoota reminder:',
+    AppLang.en: 'Missed reminder:',
+    AppLang.mr: 'चुकलेले रिमाइंडर:',
+  },
+  'notif.report_saved': {
+    AppLang.hi: 'नई रिपोर्ट सेव हुई',
+    AppLang.hiLatn: 'Nayi report save hui',
+    AppLang.en: 'A new report was saved',
+    AppLang.mr: 'नवीन रिपोर्ट सेव्ह झाली',
+  },
+  'notif.prescription_saved': {
+    AppLang.hi: 'नया पर्चा सेव हुआ',
+    AppLang.hiLatn: 'Naya parcha save hua',
+    AppLang.en: 'A new prescription was saved',
+    AppLang.mr: 'नवीन प्रिस्क्रिप्शन सेव्ह झाले',
+  },
+  'notif.awaiting_confirm': {
+    AppLang.hi: 'आपकी "हाँ" का इंतज़ार — सेव करने से पहले पुष्टि करें',
+    AppLang.hiLatn:
+        'Aapki "haan" ka intezaar — save karne se pehle confirm karein',
+    AppLang.en: 'Waiting for your "yes" before saving',
+    AppLang.mr: 'तुमच्या "हो" ची वाट — सेव्ह करण्यापूर्वी खात्री करा',
+  },
+  'notif.helper_joined': {
+    AppLang.hi: 'परिवार से जुड़े:',
+    AppLang.hiLatn: 'Parivaar se jude:',
+    AppLang.en: 'Joined as your family helper:',
+    AppLang.mr: 'कुटुंबातून जोडले:',
+  },
+  'notif.family_step_overdue': {
+    AppLang.hi: 'समय निकल गया',
+    AppLang.hiLatn: 'Samay nikal gaya',
+    AppLang.en: 'overdue',
+    AppLang.mr: 'वेळ उलटून गेली',
+  },
+  'notif.family_step_due_soon': {
+    AppLang.hi: 'जल्द करना है',
+    AppLang.hiLatn: 'Jaldi karna hai',
+    AppLang.en: 'due soon',
+    AppLang.mr: 'लवकर करायचे',
+  },
 };
 
 String tr(AppLang lang, String key) =>
